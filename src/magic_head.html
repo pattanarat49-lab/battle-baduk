@@ -1,4 +1,4 @@
-<title>Baduk Battle · Doom Jr. โหมดเวทมนต์ (ดราฟ)</title>
+<title>Baduk Battle · โหมดเวทมนต์ (ดราฟ)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=Mitr:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
@@ -61,6 +61,21 @@ body.playing #setup { display: none; } body.playing #game { display: grid; }
 #result { display: none; position: absolute; inset: 30% 8% auto; background: #031a0bee; border: 2px solid var(--green); border-radius: 14px; padding: 16px; text-align: center; box-shadow: 0 0 40px #39ff7a88; }
 #result h3 { font-family: var(--px); color: var(--green); margin: 0 0 6px; font-size: 34px; }
 #result p { margin: 4px 0; font-size: 14px; color: var(--muted); }
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.pick button { display: flex; gap: 8px; align-items: center; background: var(--card); color: var(--fg); border: 2px solid var(--line); border-radius: 12px; padding: 6px; text-align: left; }
+.pick button img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.pick button.on { border-color: var(--green); box-shadow: 0 0 14px var(--glow); }
+html.red { --bg: #140608; --bg2: #210b0e; --card: #2a0e12; --line: #4a1c22; --muted: #c9a0a4; --green: #ff3b4e; --green2: #ff8a7a; --glow: #ff3b4e88;
+  background: var(--bg) radial-gradient(120% 70% at 50% -10%, #4a0f18 0%, var(--bg) 60%) no-repeat; }
+:root { --glow: #39ff7a88; }
+.portrait, .say, .pl.turn, .go { box-shadow: 0 0 24px var(--glow); }
+html.red .go { background: linear-gradient(#ff5a5a, #a3121f); color: #fff; }
+html.red .spell .ic, html.red .spells button { background: #3a0a10; }
+html.red .spells button.on { background: #8a1220; }
+html.red .say { background: #2a070c; }
+html.red .top h1 { text-shadow: 0 0 12px #ff3b4e88, 3px 3px 0 #3a0a10; }
+#result h3 { text-shadow: 0 0 14px var(--glow); }
+#result { background: #0a0a0aee; }
 @media (max-width: 860px) {
   #setup { grid-template-columns: 1fr; } .portrait { max-width: 360px; margin: 0 auto; }
   #game { grid-template-columns: 1fr; } .wrap { padding: 8px; }
@@ -68,20 +83,18 @@ body.playing #setup { display: none; } body.playing #game { display: grid; }
 </style>
 <section class="wrap">
   <div class="draft">ดราฟทดลอง · โหมดนี้ยังไม่อยู่ในเมนูเกมจริง · กติกาญี่ปุ่น โคมิ 6.5 · เวลา 30 นาที + นับถอยหลัง 30 วินาที × 3</div>
-  <div class="top"><h1>DOOM JR.</h1><div class="sub">โหมดเวทมนต์ · หมากล้อมที่มีเวทมนต์สีเขียว</div></div>
+  <div class="top"><h1>MAGIC MODE</h1><div class="sub">โหมดเวทมนต์ · เลือกจอมเวทที่จะดวลด้วย</div></div>
   <div id="setup">
-    <img class="portrait" src="chars/doomjr.jpg" alt="Doom Jr.">
+    <div><div class="pick" id="pick"></div><img class="portrait" id="portrait" src="chars/doomjr.jpg" alt=""></div>
     <div class="card">
-      <h2>DOOM JR.</h2>
-      <div class="rank">1 ดั้ง · จอมเวทหมากล้อม</div>
-      <p class="bio">ทายาทจอมเวทสวมหน้ากากเหล็ก ฝีมือหมากล้อมราว 1 ดั้ง แต่ไม่เคยเล่นตามกติกาธรรมดา ทุกตาก่อนเดินหมาก เขาเลือกร่ายเวทได้ 1 แบบ แล้วกระดานก็จะลุกเป็นแสงสีเขียว</p>
-      <div class="spell"><div class="ic">⇄</div><div><b>เวท 1 · ย้ายหมาก</b><br><span class="bio">ย้ายหมากของตัวเอง 1 เม็ดไปวางจุดว่างที่ไหนก็ได้</span></div></div>
-      <div class="spell"><div class="ic">◐</div><div><b>เวท 2 · เปลี่ยนสี</b><br><span class="bio">เปลี่ยนสีหมากบนกระดาน 1 เม็ด เม็ดไหนก็ได้ (ยกเว้นเม็ดที่ติดรูน)</span></div></div>
-      <div class="spell"><div class="ic">ᚱ</div><div><b>เวท 3 · อักษรรูน</b><br><span class="bio">หมากของตัวเอง 1 เม็ดติดรูนสีเขียว จะไม่มีวันถูกกิน และเปลี่ยนสีไม่ได้</span></div></div>
-      <p class="bio">ใช้เวทได้ตาละ 1 แบบ ก่อนเดินหมากตานั้น แต่ละเวทต้องรอคูลดาวน์ก่อนใช้ซ้ำ (ย้าย 6 ตา · เปลี่ยนสี 10 ตา · รูน 8 ตา)</p>
+      <h2 id="cName">DOOM JR.</h2>
+      <div class="rank" id="cRank"></div>
+      <p class="bio" id="cBio"></p>
+      <div id="cSpells"></div>
+      <p class="bio" id="cRule"></p>
       <div class="row">ขนาดกระดาน <span class="seg" id="szSeg"><button data-v="9">9×9</button><button data-v="13">13×13</button><button data-v="19" class="on">19×19</button></span></div>
       <div class="row">คุณถือ <span class="seg" id="colSeg"><button data-v="1" class="on">ดำ</button><button data-v="2">ขาว</button><button data-v="0">สุ่ม</button></span></div>
-      <label class="chk"><input type="checkbox" id="meMagic" checked> ให้ฉันใช้เวท 3 แบบได้ด้วย (ดวลเวท)</label>
+      <label class="chk"><input type="checkbox" id="meMagic" checked> ให้ฉันใช้เวท 3 แบบของตัวละครนี้ได้ด้วย (ดวลเวท)</label>
       <div class="row"><button class="go" id="start" disabled>เริ่มดวลเวท</button><span id="engine">กำลังโหลดสมอง AI…</span></div>
     </div>
   </div>
@@ -90,15 +103,11 @@ body.playing #setup { display: none; } body.playing #game { display: grid; }
       <div id="result"><h3 id="resT"></h3><p id="resL"></p><p id="resN"></p><div class="btns" style="margin-top:10px"><button id="again">เล่นอีกครั้ง</button><button id="close">ดูกระดาน</button></div></div>
     </div>
     <div class="side">
-      <div class="pl" id="plAI"><img class="av" src="chars/doomjr_face.jpg" alt=""><div><div class="nm"><span class="stone-dot" id="dotAI"></span>Doom Jr.</div><div class="meta">1 ดั้ง · จอมเวท · เชลย <span id="capAI">0</span></div><div class="cds" id="cdAI"></div></div><div class="clk" id="clkAI"></div></div>
-      <div class="say" id="say"><b>Doom Jr.:</b> <span id="sayT"></span></div>
+      <div class="pl" id="plAI"><img class="av" id="aiFace" src="chars/doomjr_face.jpg" alt=""><div><div class="nm"><span class="stone-dot" id="dotAI"></span><span id="aiName">Doom Jr.</span></div><div class="meta">1 ดั้ง · จอมเวท · เชลย <span id="capAI">0</span></div><div class="cds" id="cdAI"></div></div><div class="clk" id="clkAI"></div></div>
+      <div class="say" id="say"><b id="sayN">Doom Jr.:</b> <span id="sayT"></span></div>
       <div class="pl" id="plMe"><div class="av">🙂</div><div><div class="nm"><span class="stone-dot" id="dotMe"></span>คุณ</div><div class="meta">เชลย <span id="capMe">0</span></div><div class="cds" id="cdMe"></div></div><div class="clk" id="clkMe"></div></div>
       <div id="mySpells">
-        <div class="spells">
-          <button data-s="1"><span class="i">⇄</span>ย้ายหมาก</button>
-          <button data-s="2"><span class="i">◐</span>เปลี่ยนสี</button>
-          <button data-s="3"><span class="i">ᚱ</span>อักษรรูน</button>
-        </div>
+        <div class="spells" id="spellBtns"></div>
       </div>
       <div class="hintline" id="hint"></div>
       <div class="wr" title="โอกาสชนะของดำ"><i id="wrB" style="width:50%"></i></div>
