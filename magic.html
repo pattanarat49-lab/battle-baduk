@@ -1,0 +1,2178 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Baduk Battle · Doom Jr. โหมดเวทมนต์ (ดราฟ)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=Mitr:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<style>
+:root { --bg: #07140c; --bg2: #0d2116; --card: #10281b; --line: #1f4a30; --fg: #e8f5ea; --muted: #9dbfa6; --green: #39ff7a; --green2: #9dff6a; --warn: #ffcf5a;
+  --px: "Pixelify Sans", "Courier New", monospace; --th: "Mitr", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg) radial-gradient(120% 70% at 50% -10%, #12402a 0%, var(--bg) 60%) no-repeat; color: var(--fg); font-family: var(--th); min-height: 100%; }
+button { font: inherit; cursor: pointer; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 12px; }
+.draft { background: #3a2a00; color: var(--warn); border: 1px solid #6a5000; border-radius: 8px; padding: 6px 10px; font-size: 13px; margin-bottom: 10px; }
+.top { display: flex; gap: 14px; align-items: center; }
+.top h1 { font-family: var(--px); color: var(--green); margin: 0; font-size: clamp(26px, 6vw, 44px); text-shadow: 0 0 12px #39ff7a88, 3px 3px 0 #0a3a1c; letter-spacing: 1px; }
+.top .sub { color: var(--muted); font-size: 14px; }
+/* setup */
+#setup { display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: 18px; margin-top: 14px; }
+.portrait { width: 100%; aspect-ratio: 1; border-radius: 14px; border: 2px solid var(--green); box-shadow: 0 0 30px #39ff7a55; object-fit: cover; display: block; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.card h2 { margin: 0 0 4px; font-family: var(--px); color: var(--green); font-size: 28px; }
+.rank { color: var(--green2); font-size: 14px; }
+.bio { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.spell { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; }
+.spell .ic { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #062a14; border: 1px solid var(--green); color: var(--green); font-size: 22px; box-shadow: 0 0 10px #39ff7a55 inset; }
+.spell b { color: var(--green2); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+.seg button { background: var(--bg2); color: var(--fg); border: 1px solid var(--line); padding: 7px 12px; border-radius: 8px; }
+.seg button.on { background: #0f5a2c; border-color: var(--green); color: #fff; }
+.go { background: linear-gradient(#2bd765, #138a3c); color: #031; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 22px; font-size: 18px; box-shadow: 0 0 18px #39ff7a77; }
+.go:disabled { filter: grayscale(1); opacity: .6; }
+#engine { color: var(--muted); font-size: 13px; }
+label.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+/* game */
+#game { display: none; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; margin-top: 12px; }
+body.playing #setup { display: none; } body.playing #game { display: grid; }
+#boardBox { position: relative; width: 100%; max-width: 820px; aspect-ratio: 1; margin: 0 auto; }
+#cv { width: 100%; height: 100%; display: block; border-radius: 8px; touch-action: manipulation; }
+.side { display: flex; flex-direction: column; gap: 10px; }
+.pl { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+.pl.turn { border-color: var(--green); box-shadow: 0 0 14px #39ff7a44; }
+.pl .av { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: #222; display: grid; place-items: center; font-size: 26px; }
+.pl .nm { font-weight: 600; } .pl .meta { color: var(--muted); font-size: 12px; }
+.pl .clk { font-family: var(--px); font-size: 22px; text-align: right; }
+.pl .clk.byo { color: var(--warn); }
+.stone-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+.say { background: #06200f; border: 1px solid var(--green); border-radius: 12px; padding: 10px 12px; min-height: 48px; font-size: 15px; box-shadow: 0 0 14px #39ff7a33; }
+.say b { color: var(--green); }
+.spells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.spells button { background: #062a14; color: var(--fg); border: 1px solid var(--green); border-radius: 10px; padding: 8px 4px; font-size: 13px; line-height: 1.3; }
+.spells button .i { display: block; font-size: 22px; color: var(--green); }
+.spells button.on { background: #0f6a32; box-shadow: 0 0 16px #39ff7a; }
+.spells button:disabled { opacity: .4; border-color: var(--line); cursor: default; }
+.cds { font-size: 12px; color: var(--muted); }
+.cds span { color: var(--green2); }
+.btns { display: flex; gap: 8px; }
+.btns button { flex: 1; background: var(--bg2); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 9px; }
+.hintline { color: var(--green2); font-size: 13px; min-height: 18px; }
+#log { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; font-size: 13px; color: var(--muted); max-height: 160px; overflow: auto; }
+#log div { margin: 2px 0; } #log .g { color: var(--green); }
+.wr { height: 8px; border-radius: 4px; background: #eee; overflow: hidden; } .wr i { display: block; height: 100%; background: #111; }
+#result { display: none; position: absolute; inset: 30% 8% auto; background: #031a0bee; border: 2px solid var(--green); border-radius: 14px; padding: 16px; text-align: center; box-shadow: 0 0 40px #39ff7a88; }
+#result h3 { font-family: var(--px); color: var(--green); margin: 0 0 6px; font-size: 34px; }
+#result p { margin: 4px 0; font-size: 14px; color: var(--muted); }
+@media (max-width: 860px) {
+  #setup { grid-template-columns: 1fr; } .portrait { max-width: 360px; margin: 0 auto; }
+  #game { grid-template-columns: 1fr; } .wrap { padding: 8px; }
+}
+</style>
+</head><body><section class="wrap">
+  <div class="draft">ดราฟทดลอง · โหมดนี้ยังไม่อยู่ในเมนูเกมจริง · กติกาญี่ปุ่น โคมิ 6.5 · เวลา 30 นาที + นับถอยหลัง 30 วินาที × 3</div>
+  <div class="top"><h1>DOOM JR.</h1><div class="sub">โหมดเวทมนต์ · หมากล้อมที่มีเวทมนต์สีเขียว</div></div>
+  <div id="setup">
+    <img class="portrait" src="chars/doomjr.jpg" alt="Doom Jr.">
+    <div class="card">
+      <h2>DOOM JR.</h2>
+      <div class="rank">1 ดั้ง · จอมเวทหมากล้อม</div>
+      <p class="bio">ทายาทจอมเวทสวมหน้ากากเหล็ก ฝีมือหมากล้อมราว 1 ดั้ง แต่ไม่เคยเล่นตามกติกาธรรมดา ทุกตาก่อนเดินหมาก เขาเลือกร่ายเวทได้ 1 แบบ แล้วกระดานก็จะลุกเป็นแสงสีเขียว</p>
+      <div class="spell"><div class="ic">⇄</div><div><b>เวท 1 · ย้ายหมาก</b><br><span class="bio">ย้ายหมากของตัวเอง 1 เม็ดไปวางจุดว่างที่ไหนก็ได้</span></div></div>
+      <div class="spell"><div class="ic">◐</div><div><b>เวท 2 · เปลี่ยนสี</b><br><span class="bio">เปลี่ยนสีหมากบนกระดาน 1 เม็ด เม็ดไหนก็ได้ (ยกเว้นเม็ดที่ติดรูน)</span></div></div>
+      <div class="spell"><div class="ic">ᚱ</div><div><b>เวท 3 · อักษรรูน</b><br><span class="bio">หมากของตัวเอง 1 เม็ดติดรูนสีเขียว จะไม่มีวันถูกกิน และเปลี่ยนสีไม่ได้</span></div></div>
+      <p class="bio">ใช้เวทได้ตาละ 1 แบบ ก่อนเดินหมากตานั้น แต่ละเวทต้องรอคูลดาวน์ก่อนใช้ซ้ำ (ย้าย 6 ตา · เปลี่ยนสี 10 ตา · รูน 8 ตา)</p>
+      <div class="row">ขนาดกระดาน <span class="seg" id="szSeg"><button data-v="9">9×9</button><button data-v="13">13×13</button><button data-v="19" class="on">19×19</button></span></div>
+      <div class="row">คุณถือ <span class="seg" id="colSeg"><button data-v="1" class="on">ดำ</button><button data-v="2">ขาว</button><button data-v="0">สุ่ม</button></span></div>
+      <label class="chk"><input type="checkbox" id="meMagic" checked> ให้ฉันใช้เวท 3 แบบได้ด้วย (ดวลเวท)</label>
+      <div class="row"><button class="go" id="start" disabled>เริ่มดวลเวท</button><span id="engine">กำลังโหลดสมอง AI…</span></div>
+    </div>
+  </div>
+  <div id="game">
+    <div id="boardBox"><canvas id="cv"></canvas>
+      <div id="result"><h3 id="resT"></h3><p id="resL"></p><p id="resN"></p><div class="btns" style="margin-top:10px"><button id="again">เล่นอีกครั้ง</button><button id="close">ดูกระดาน</button></div></div>
+    </div>
+    <div class="side">
+      <div class="pl" id="plAI"><img class="av" src="chars/doomjr_face.jpg" alt=""><div><div class="nm"><span class="stone-dot" id="dotAI"></span>Doom Jr.</div><div class="meta">1 ดั้ง · จอมเวท · เชลย <span id="capAI">0</span></div><div class="cds" id="cdAI"></div></div><div class="clk" id="clkAI"></div></div>
+      <div class="say" id="say"><b>Doom Jr.:</b> <span id="sayT"></span></div>
+      <div class="pl" id="plMe"><div class="av">🙂</div><div><div class="nm"><span class="stone-dot" id="dotMe"></span>คุณ</div><div class="meta">เชลย <span id="capMe">0</span></div><div class="cds" id="cdMe"></div></div><div class="clk" id="clkMe"></div></div>
+      <div id="mySpells">
+        <div class="spells">
+          <button data-s="1"><span class="i">⇄</span>ย้ายหมาก</button>
+          <button data-s="2"><span class="i">◐</span>เปลี่ยนสี</button>
+          <button data-s="3"><span class="i">ᚱ</span>อักษรรูน</button>
+        </div>
+      </div>
+      <div class="hintline" id="hint"></div>
+      <div class="wr" title="โอกาสชนะของดำ"><i id="wrB" style="width:50%"></i></div>
+      <div class="btns"><button id="pass">ผ่าน</button><button id="resign">ยอมแพ้</button><button id="menu">ตั้งค่าใหม่</button></div>
+      <div id="log"></div>
+    </div>
+  </div>
+</section>
+<script src="tf.min.js"></script>
+<script src="tf-backend-wasm.min.js"></script>
+<script>
+function GoEngine(ctx) {
+  "use strict";
+  const EMPTY = 0, BLACK = 1, WHITE = 2, BORDER = 3, PASS = -1;
+
+  let rs = (Date.now() ^ 0x9e3779b9) | 0 || 12345;
+  function rnd() { rs ^= rs << 13; rs ^= rs >>> 17; rs ^= rs << 5; return rs >>> 0; }
+  function randInt(n) { return rnd() % n; }
+  const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+  class Board {
+    constructor(n) {
+      this.n = n; const w = n + 2; this.w = w; const L = w * w; this.L = L;
+      this.color = new Uint8Array(L); this.head = new Int32Array(L); this.nxt = new Int32Array(L);
+      this.plib = new Int32Array(L); this.gsize = new Int32Array(L);
+      this.empt = new Int32Array(L); this.eidx = new Int32Array(L).fill(-1); this.ne = 0;
+      this.mark = new Int32Array(L); this.stamp = 0; this.lib1 = PASS;
+      this.ko = PASS; this.toPlay = BLACK; this.passes = 0; this.last = PASS; this.caps = [0, 0, 0]; this.moveNo = 0;
+      this.dirs = [1, -1, w, -w]; this.diag = [w + 1, w - 1, 1 - w, -1 - w];
+      this.pts = []; this.line = new Uint8Array(L);
+      for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        if (x === 0 || y === 0 || x === w - 1 || y === w - 1) this.color[p] = BORDER;
+        else {
+          this.pts.push(p); this.eidx[p] = this.ne; this.empt[this.ne++] = p;
+          this.line[p] = Math.min(x, y, n + 1 - x, n + 1 - y);
+        }
+      }
+    }
+    copyFrom(b) {
+      this.color.set(b.color); this.head.set(b.head); this.nxt.set(b.nxt); this.plib.set(b.plib);
+      this.gsize.set(b.gsize); this.empt.set(b.empt); this.eidx.set(b.eidx); this.ne = b.ne;
+      this.ko = b.ko; this.toPlay = b.toPlay; this.passes = b.passes; this.last = b.last; this.moveNo = b.moveNo;
+      this.caps[1] = b.caps[1]; this.caps[2] = b.caps[2];
+    }
+    pt(x, y) { return (y + 1) * this.w + x + 1; }
+    xy(p) { return [(p % this.w) - 1, ((p / this.w) | 0) - 1]; }
+    remEmpty(p) { const i = this.eidx[p], q = this.empt[--this.ne]; this.empt[i] = q; this.eidx[q] = i; this.eidx[p] = -1; }
+    addEmpty(p) { this.eidx[p] = this.ne; this.empt[this.ne++] = p; }
+    // number of p's neighbours belonging to group h
+    adj(p, h) {
+      let k = 0; const col = this.color, hd = this.head;
+      for (let i = 0; i < 4; i++) { const q = p + this.dirs[i]; const c = col[q]; if ((c === BLACK || c === WHITE) && hd[q] === h) k++; }
+      return k;
+    }
+    isLegal(p, c) {
+      if (p === PASS) return true;
+      const col = this.color;
+      if (col[p] !== EMPTY || p === this.ko) return false;
+      const d = this.dirs;
+      for (let i = 0; i < 4; i++) if (col[p + d[i]] === EMPTY) return true;
+      const o = 3 - c;
+      for (let i = 0; i < 4; i++) {
+        const q = p + d[i], cq = col[q];
+        if (cq === c) { const h = this.head[q]; if (this.plib[h] > this.adj(p, h)) return true; }
+        else if (cq === o) { const h = this.head[q]; if (this.plib[h] === this.adj(p, h)) return true; }
+      }
+      return false;
+    }
+    // would playing p capture something?
+    captures(p, c) {
+      const o = 3 - c;
+      for (let i = 0; i < 4; i++) {
+        const q = p + this.dirs[i];
+        if (this.color[q] === o) { const h = this.head[q]; if (this.plib[h] === this.adj(p, h)) return true; }
+      }
+      return false;
+    }
+    isEye(p, c) {
+      const col = this.color;
+      for (let i = 0; i < 4; i++) { const cq = col[p + this.dirs[i]]; if (cq !== c && cq !== BORDER) return false; }
+      let bad = 0, edge = 0; const o = 3 - c;
+      for (let i = 0; i < 4; i++) { const cq = col[p + this.diag[i]]; if (cq === BORDER) edge = 1; else if (cq === o) bad++; }
+      return edge ? bad === 0 : bad < 2;
+    }
+    // distinct liberties of group h, stops counting at max; sets lib1 to one of them
+    libs(h, max) {
+      const st = ++this.stamp, mk = this.mark, col = this.color, nx = this.nxt, d = this.dirs;
+      let n = 0, s = h;
+      do {
+        for (let i = 0; i < 4; i++) {
+          const q = s + d[i];
+          if (col[q] === EMPTY && mk[q] !== st) { mk[q] = st; this.lib1 = q; if (++n >= max) return n; }
+        }
+        s = nx[s];
+      } while (s !== h);
+      return n;
+    }
+    // liberties a stone of colour c at p would have (approx, distinct, up to max) - used to avoid self-atari
+    libsAfter(p, c, max) {
+      const st = ++this.stamp, mk = this.mark, col = this.color, d = this.dirs;
+      mk[p] = st; let n = 0;
+      for (let i = 0; i < 4; i++) {
+        const q = p + d[i], cq = col[q];
+        if (cq === EMPTY) { if (mk[q] !== st) { mk[q] = st; if (++n >= max) return n; } }
+        else if (cq === c) {
+          const h = this.head[q]; let s = h;
+          do {
+            for (let j = 0; j < 4; j++) { const r = s + d[j]; if (col[r] === EMPTY && mk[r] !== st) { mk[r] = st; if (++n >= max) return n; } }
+            s = this.nxt[s];
+          } while (s !== h);
+        } else if (cq === 3 - c) {
+          const h = this.head[q];
+          if (this.plib[h] === this.adj(p, h)) return max; // captures: fine
+        }
+      }
+      return n;
+    }
+    merge(a, b) {
+      if (this.gsize[a] < this.gsize[b]) { const t = a; a = b; b = t; }
+      const hd = this.head; let s = b;
+      do { hd[s] = a; s = this.nxt[s]; } while (s !== b);
+      const t = this.nxt[a]; this.nxt[a] = this.nxt[b]; this.nxt[b] = t;
+      this.plib[a] += this.plib[b]; this.gsize[a] += this.gsize[b];
+      return a;
+    }
+    removeGroup(h) {
+      const col = this.color, nx = this.nxt, d = this.dirs; let s = h;
+      do { col[s] = EMPTY; this.addEmpty(s); s = nx[s]; } while (s !== h);
+      s = h;
+      do {
+        for (let i = 0; i < 4; i++) { const q = s + d[i], cq = col[q]; if (cq === BLACK || cq === WHITE) this.plib[this.head[q]]++; }
+        s = nx[s];
+      } while (s !== h);
+    }
+    play(p) {
+      const c = this.toPlay, o = 3 - c;
+      this.last = p; this.toPlay = o; this.moveNo++;
+      if (p === PASS) { this.passes++; this.ko = PASS; return; }
+      this.passes = 0;
+      const col = this.color, hd = this.head, pl = this.plib, d = this.dirs;
+      col[p] = c; this.remEmpty(p); hd[p] = p; this.nxt[p] = p; this.gsize[p] = 1;
+      let lib = 0;
+      for (let i = 0; i < 4; i++) { const q = p + d[i], cq = col[q]; if (cq === EMPTY) lib++; else if (cq !== BORDER) pl[hd[q]]--; }
+      pl[p] = lib;
+      let g = p;
+      for (let i = 0; i < 4; i++) { const q = p + d[i]; if (col[q] === c && hd[q] !== g) g = this.merge(g, hd[q]); }
+      let captured = 0, capPos = PASS;
+      for (let i = 0; i < 4; i++) {
+        const q = p + d[i];
+        if (col[q] === o && pl[hd[q]] === 0) { captured += this.gsize[hd[q]]; capPos = q; this.removeGroup(hd[q]); }
+      }
+      this.caps[c] += captured;
+      g = hd[p];
+      this.ko = (captured === 1 && this.gsize[g] === 1 && pl[g] === 1) ? capPos : PASS;
+    }
+    areaScore(komi) {
+      let s = 0; const col = this.color, d = this.dirs;
+      for (const p of this.pts) {
+        const c = col[p];
+        if (c === BLACK) s++; else if (c === WHITE) s--;
+        else {
+          let b = 0, w = 0;
+          for (let i = 0; i < 4; i++) { const cq = col[p + d[i]]; if (cq === BLACK) b = 1; else if (cq === WHITE) w = 1; }
+          if (b && !w) s++; else if (w && !b) s--;
+        }
+      }
+      return s - komi;
+    }
+  }
+
+  // ---------- the count at the end of a game ----------
+  // The game is played and counted under Japanese rules (since 2026-11-15, komi 6.5): a side's score is its territory
+  // (the empty points only its own living stones surround, plus the points of the opponent's dead stones) and its
+  // prisoners (stones it captured during the game plus the opponent's dead stones). Dame (points both sides touch) and
+  // the eyes of groups in seki count for nobody, and stones on the board are not counted. rules "chinese" gives the
+  // area count instead (living stones + surrounded points; the eyes of a seki group count, as in the Chinese rules).
+  // b: the final Board, dead: Set of points whose stones are dead. Returns the totals and terr: Map point -> owner
+  // (BLACK / WHITE, 0 for nobody) for every empty or dead point, seki: Set of the points of the stones in seki.
+  // own (optional, from the network: point -> Black's ownership, -1..1) settles an area whose border was left open when
+  // both sides passed (a gap in a wall lets the region reach the other colour): each of its points that touches no living
+  // opponent stone goes to the side the network gives it to (above 0.6), the gap itself and real dame to nobody
+  // (closing the gap would cost a stone there under Japanese rules).
+  function countScore(b, dead, rules, komi, own) {
+    dead = dead || new Set();
+    const jp = rules !== "chinese", col = new Uint8Array(b.color), d = b.dirs;
+    let deadB = 0, deadW = 0;
+    for (const p of dead) { if (col[p] === BLACK) { deadB++; col[p] = EMPTY; } else if (col[p] === WHITE) { deadW++; col[p] = EMPTY; } }
+    // chains of the living stones and their liberties
+    const chainOf = new Int32Array(b.L).fill(-1), chains = [];
+    for (const p of b.pts) {
+      const c = col[p]; if ((c !== BLACK && c !== WHITE) || chainOf[p] >= 0) continue;
+      const ch = { c, stones: [p], libs: new Set() }, k = chains.length; chains.push(ch); chainOf[p] = k;
+      for (let i = 0; i < ch.stones.length; i++) for (const dd of d) {
+        const q = ch.stones[i] + dd;
+        if (col[q] === c && chainOf[q] < 0) { chainOf[q] = k; ch.stones.push(q); } else if (col[q] === EMPTY) ch.libs.add(q);
+      }
+    }
+    // a stone of colour c at the empty point p: would it capture, and how many liberties would its chain have?
+    function libsAfter(p, c) {
+      const libs = new Set(), seen = new Set();
+      for (const dd of d) {
+        const q = p + dd, cq = col[q];
+        if (cq === EMPTY) libs.add(q);
+        else if (cq === c) { const k = chainOf[q]; if (!seen.has(k)) { seen.add(k); for (const l of chains[k].libs) if (l !== p) libs.add(l); } }
+        else if (cq === 3 - c && chains[chainOf[q]].libs.size === 1) return 99; // it captures
+      }
+      return libs.size;
+    }
+    // seki: a shared empty point that neither side can fill without putting its own stones in atari. The chains next
+    // to it are in seki, and so are the eyes they surround (Japanese rules give those eyes to nobody)
+    const sekiChain = new Set();
+    if (jp) for (const p of b.pts) {
+      if (col[p] !== EMPTY) continue;
+      let nb = false, nw = false;
+      for (const dd of d) { if (col[p + dd] === BLACK) nb = true; else if (col[p + dd] === WHITE) nw = true; }
+      if (!nb || !nw || libsAfter(p, BLACK) > 1 || libsAfter(p, WHITE) > 1) continue;
+      for (const dd of d) { const k = chainOf[p + dd]; if (k >= 0) sekiChain.add(k); }
+    }
+    const terr = new Map(), seen = new Uint8Array(b.L);
+    let terrB = 0, terrW = 0, stB = 0, stW = 0;
+    for (const p of b.pts) {
+      const c = col[p];
+      if (c === BLACK) { stB++; continue; } if (c === WHITE) { stW++; continue; }
+      if (seen[p]) continue;
+      // an eye in seki: every chain around it is in seki (a living group that only touches a seki keeps its territory)
+      const region = [p]; seen[p] = 1; let tb = false, tw = false, inSeki = true;
+      for (let i = 0; i < region.length; i++) for (const dd of d) {
+        const q = region[i] + dd, cq = col[q];
+        if (cq === BLACK || cq === WHITE) { if (cq === BLACK) tb = true; else tw = true; if (!sekiChain.has(chainOf[q])) inSeki = false; }
+        else if (cq === EMPTY && !seen[q]) { seen[q] = 1; region.push(q); }
+      }
+      inSeki = inSeki && (tb || tw);
+      const owner = tb && !tw && !inSeki ? BLACK : tw && !tb && !inSeki ? WHITE : 0;
+      // the Chinese count gives a seki group its eyes
+      const ow = jp ? owner : tb && !tw ? BLACK : tw && !tb ? WHITE : 0;
+      if (tb && tw && own) {
+        for (const q of region) {
+          let nb = false, nw = false;
+          for (const dd of d) { if (col[q + dd] === BLACK) nb = true; else if (col[q + dd] === WHITE) nw = true; }
+          const o = own(q), c = o > 0.6 && !nw ? BLACK : o < -0.6 && !nb ? WHITE : 0;
+          terr.set(q, c); if (c === BLACK) terrB++; else if (c === WHITE) terrW++;
+        }
+        continue;
+      }
+      for (const q of region) terr.set(q, ow);
+      if (ow === BLACK) terrB += region.length; else if (ow === WHITE) terrW += region.length;
+    }
+    const capB = b.caps[BLACK] + deadW, capW = b.caps[WHITE] + deadB; // prisoners each side holds
+    const sb = jp ? terrB + capB : terrB + stB, sw = jp ? terrW + capW : terrW + stW;
+    const seki = new Set(); for (const k of sekiChain) for (const q of chains[k].stones) seki.add(q);
+    return { rules: jp ? "japanese" : "chinese", b: sb, w: sw, lead: sb - sw - komi, terrB, terrW, capB, capW, stB, stW, deadB, deadW, terr, seki };
+  }
+
+  // ---------- playout policy ----------
+  const near = [0, 0, 0, 0, 0];
+  function policyMove(b, c) {
+    const L = b.last, o = 3 - c, col = b.color;
+    if (L !== PASS) {
+      near[0] = L; near[1] = L + 1; near[2] = L - 1; near[3] = L + b.w; near[4] = L - b.w;
+      // capture the opponent stones next to the last move if in atari
+      for (let i = 0; i < 5; i++) {
+        const q = near[i];
+        if (col[q] === o && b.libs(b.head[q], 2) === 1) { const m = b.lib1; if (b.isLegal(m, c)) return m; }
+      }
+      // save own group put in atari by the last move
+      for (let i = 1; i < 5; i++) {
+        const q = near[i];
+        if (col[q] === c && b.libs(b.head[q], 2) === 1) {
+          const m = b.lib1;
+          if (b.isLegal(m, c) && b.libsAfter(m, c, 3) >= 3) return m;
+        }
+      }
+    }
+    const ne = b.ne; if (ne === 0) return PASS;
+    let i = randInt(ne);
+    for (let k = 0; k < ne; k++) {
+      const p = b.empt[i];
+      if (!b.isEye(p, c) && b.isLegal(p, c)) {
+        // reject most self-ataris of more than one stone
+        if (b.libsAfter(p, c, 2) >= 2 || (rnd() & 7) === 0) return p;
+      }
+      if (++i === ne) i = 0;
+    }
+    // fallback: any non-eye legal move
+    for (let k = 0; k < ne; k++) { const p = b.empt[k]; if (!b.isEye(p, c) && b.isLegal(p, c)) return p; }
+    return PASS;
+  }
+
+  function playout(b, maxMoves, seqM, seqC, sl) {
+    let moves = 0;
+    while (b.passes < 2 && moves < maxMoves) {
+      const c = b.toPlay, p = policyMove(b, c);
+      if (p !== PASS) { seqM[sl] = p; seqC[sl] = c; sl++; }
+      b.play(p); moves++;
+    }
+    return sl;
+  }
+
+  // ---------- MCTS with RAVE ----------
+  function Node(move, toPlay) { this.move = move; this.toPlay = toPlay; this.N = 0; this.W = 0; this.aN = 0; this.aW = 0; this.children = null; }
+
+  function expand(node, b) {
+    const c = b.toPlay, ch = [], n = b.n, early = b.moveNo < n * n / 8, L = b.last;
+    let lx = -99, ly = -99; if (L !== PASS) [lx, ly] = b.xy(L);
+    for (const p of b.pts) {
+      if (b.color[p] !== EMPTY || b.isEye(p, c) || !b.isLegal(p, c)) continue;
+      const nd = new Node(p, 3 - c);
+      let pw = 10; const line = b.line[p];
+      if (n >= 9) {
+        if (line === 1) pw = early ? 2 : 5;
+        else if (line === 2) pw = early ? 6 : 9;
+        else if (early && n >= 13 && (line === 3 || line === 4)) pw = 13;
+      }
+      if (b.captures(p, c)) pw = 17;
+      else if (b.libsAfter(p, c, 2) < 2) pw = 3;
+      if (L !== PASS) { const [x, y] = b.xy(p); if (Math.abs(x - lx) + Math.abs(y - ly) <= 2) pw += 2; }
+      nd.aN = 20; nd.aW = pw;
+      ch.push(nd);
+    }
+    node.children = ch;
+  }
+
+  const B2 = 4 * 0.03 * 0.03, CEXP = 0.08;
+  function select(node) {
+    let best = null, bv = -1; const ln = Math.log(node.N + 1);
+    const ch = node.children;
+    for (let i = 0; i < ch.length; i++) {
+      const c = ch[i]; const aq = c.aW / c.aN; let v;
+      if (c.N === 0) v = aq + CEXP * Math.sqrt(ln);
+      else {
+        const beta = c.aN / (c.aN + c.N + c.aN * c.N * B2);
+        v = (1 - beta) * (c.W / c.N) + beta * aq + CEXP * Math.sqrt(ln / c.N);
+      }
+      if (v > bv) { bv = v; best = c; }
+    }
+    return best;
+  }
+
+  function search(root, rb, timeMs, komi, onProgress, maxIt) {
+    const n = rb.n, L = rb.L, b = new Board(n);
+    const seqM = new Int32Array(n * n * 4 + 16), seqC = new Uint8Array(n * n * 4 + 16);
+    const mapS = new Int32Array(L), mapC = new Uint8Array(L);
+    const EXP = n <= 9 ? 2 : 4, maxMoves = n * n * 3;
+    if (!root.children) expand(root, rb);
+    const t0 = now(); let tp = t0, it = 0;
+    if (root.children.length === 0) return 0;
+    while (true) {
+      if ((it & 31) === 0) {
+        const t = now();
+        if (t - t0 > timeMs || (maxIt && it >= maxIt)) break;
+        if (onProgress && t - tp > 250) { tp = t; onProgress(root, it); }
+      }
+      it++;
+      b.copyFrom(rb);
+      let node = root; const path = [root]; let sl = 0;
+      while (node.children !== null && node.children.length > 0) {
+        const ch = select(node); seqM[sl] = ch.move; seqC[sl] = b.toPlay; sl++;
+        b.play(ch.move); node = ch; path.push(ch);
+      }
+      if (node.children === null && b.passes < 2 && node.N >= EXP) {
+        expand(node, b);
+        if (node.children.length) {
+          const ch = select(node); seqM[sl] = ch.move; seqC[sl] = b.toPlay; sl++;
+          b.play(ch.move); node = ch; path.push(ch);
+        }
+      }
+      sl = playout(b, maxMoves, seqM, seqC, sl);
+      const winner = b.areaScore(komi) > 0 ? BLACK : WHITE;
+      let idx = sl;
+      for (let d = path.length - 1; d >= 0; d--) {
+        const nd = path[d];
+        nd.N++; if (winner !== nd.toPlay) nd.W++;
+        while (idx > d) { idx--; mapS[seqM[idx]] = it; mapC[seqM[idx]] = seqC[idx]; }
+        const chs = nd.children;
+        if (chs) {
+          const tp2 = nd.toPlay, win = winner === tp2 ? 1 : 0;
+          for (let i = 0; i < chs.length; i++) { const c = chs[i], m = c.move; if (mapS[m] === it && mapC[m] === tp2) { c.aN++; c.aW += win; } }
+        }
+      }
+    }
+    return it;
+  }
+
+  function bestChild(root) {
+    let best = null;
+    for (const c of root.children) if (!best || c.N > best.N) best = c;
+    return best;
+  }
+
+  function topMoves(root, k) {
+    return root.children.filter(c => c.N > 0).sort((a, b) => b.N - a.N).slice(0, k)
+      .map(c => ({ move: c.move, visits: c.N, winrate: c.W / c.N }));
+  }
+
+  function ownership(rb, timeMs, komi) {
+    const n = rb.n, b = new Board(n), own = new Float32Array(rb.L);
+    const seqM = new Int32Array(n * n * 4 + 16), seqC = new Uint8Array(n * n * 4 + 16);
+    const t0 = now(); let cnt = 0, sum = 0, bw = 0; const d = rb.dirs;
+    while (cnt < 64 || now() - t0 < timeMs) {
+      b.copyFrom(rb); playout(b, n * n * 3, seqM, seqC, 0);
+      for (const p of b.pts) {
+        const c = b.color[p];
+        if (c === BLACK) own[p]++; else if (c === WHITE) own[p]--;
+        else {
+          let bl = 0, wh = 0;
+          for (let i = 0; i < 4; i++) { const cq = b.color[p + d[i]]; if (cq === BLACK) bl = 1; else if (cq === WHITE) wh = 1; }
+          if (bl && !wh) own[p]++; else if (wh && !bl) own[p]--;
+        }
+      }
+      const s = b.areaScore(komi); sum += s; if (s > 0) bw++;
+      cnt++;
+      if (cnt >= 20000) break;
+    }
+    const out = [];
+    for (const p of rb.pts) out.push(own[p] / cnt);
+    return { own: out, score: sum / cnt, blackWin: bw / cnt, playouts: cnt };
+  }
+
+  function handle(msg, post) {
+    const { id, kind, n, komi, moves, time } = msg;
+    const b = new Board(n);
+    for (const m of moves) b.play(m);
+    if (kind === "own") { const r = ownership(b, time, komi); post({ id, kind: "own", own: r.own, score: r.score, blackWin: r.blackWin }); return; }
+    const c = b.toPlay;
+    // Opponent passed: pass too if we are ahead once the game is played out.
+    if (b.last === PASS && moves.length > 0) {
+      const r = ownership(b, Math.min(time, 1200), komi);
+      const myWin = c === BLACK ? r.blackWin : 1 - r.blackWin;
+      if (myWin > 0.6) { post({ id, kind: "move", move: PASS, winrate: myWin, playouts: r.playouts, top: [] }); return; }
+    }
+    const root = new Node(PASS, c);
+    const report = (rt, it) => {
+      const bc = bestChild(rt);
+      post({ id, kind: "progress", playouts: it, winrate: bc && bc.N ? bc.W / bc.N : 0.5, best: bc ? bc.move : PASS });
+    };
+    const it = search(root, b, time, komi, msg.progress ? report : null);
+    if (!root.children.length) { post({ id, kind: "move", move: PASS, winrate: 0.5, playouts: 0, top: [] }); return; }
+    const bc = bestChild(root); const wr = bc.W / Math.max(1, bc.N);
+    const resign = msg.allowResign && wr < 0.04 && b.moveNo > n * n / 3 && it > 2000;
+    post({ id, kind: "move", move: bc.move, winrate: wr, playouts: it, resign, top: topMoves(root, 5) });
+  }
+
+  if (ctx) ctx.onmessage = e => handle(e.data, m => ctx.postMessage(m));
+  return { Board, countScore, handle, search, ownership, Node, bestChild, PASS, EMPTY, BLACK, WHITE, BORDER };
+}
+
+// KataGo V7 input features (22 spatial planes, 19 global), ported from KataGo's NNInputs::fillRowV7.
+// Rules (setRules): "japanese" (the game's rules since 2026-11-15: territory scoring, seki tax, simple ko, no suicide,
+// no encore) or "chinese" (area scoring, simple ko, no suicide, no tax).
+// Uses the Board class from GoEngine. Buffer is always 19x19, smaller boards sit in the top-left corner.
+function GoFeatures(E) {
+  "use strict";
+  const { Board, PASS, EMPTY, BLACK, WHITE } = E;
+  const NN = 19, AREA = NN * NN, NSP = 22, NGL = 19;
+  let RULES = "japanese";
+  const setRules = r => { RULES = r === "chinese" ? "chinese" : "japanese"; };
+  const rules = () => RULES;
+
+  // ---------- ladders ----------
+  const LADDER_BUDGET = 25000;
+  function makeLadderSolver(n) {
+    const pool = [];
+    let nodes = 0, maxDepth = 0;
+    function boardAt(d) { while (pool.length <= d) pool.push(new Board(n)); return pool[d]; }
+    function chainLibs(b, p) {
+      const h = b.head[p], out = [], st = ++b.stamp, mk = b.mark;
+      let s = h;
+      do {
+        for (const d of b.dirs) { const q = s + d; if (b.color[q] === EMPTY && mk[q] !== st) { mk[q] = st; out.push(q); } }
+        s = b.nxt[s];
+      } while (s !== h);
+      return out;
+    }
+    // opponent chains next to the defender chain that are in atari: capturing them gains liberties
+    function captureMoves(b, p) {
+      const h = b.head[p], c = b.color[p], o = 3 - c, out = [];
+      const seenHeads = [];
+      let s = h;
+      do {
+        for (const d of b.dirs) {
+          const q = s + d;
+          if (b.color[q] === o) {
+            const oh = b.head[q];
+            if (seenHeads.indexOf(oh) < 0) {
+              seenHeads.push(oh);
+              if (b.libs(oh, 2) === 1 && out.indexOf(b.lib1) < 0) out.push(b.lib1);
+            }
+          }
+        }
+        s = b.nxt[s];
+      } while (s !== h);
+      return out;
+    }
+    function search(b, p, isDefender, depth) {
+      if (++nodes > LADDER_BUDGET) throw "budget";
+      if (depth >= maxDepth) return true;
+      const libs = b.libs(b.head[p], 3);
+      if (!isDefender) { if (libs <= 1) return true; if (libs >= 3) return false; }
+      else { if (libs >= 2) return false; if (b.ko !== PASS) return false; }
+      const defC = b.color[p], mover = isDefender ? defC : 3 - defC;
+      let moves;
+      if (isDefender) { moves = captureMoves(b, p); for (const l of chainLibs(b, p)) if (moves.indexOf(l) < 0) moves.push(l); }
+      else moves = chainLibs(b, p);
+      for (const m of moves) {
+        if (!b.isLegal(m, mover)) continue;
+        const nb = boardAt(depth + 1); nb.copyFrom(b); nb.toPlay = mover; nb.play(m);
+        const r = search(nb, p, !isDefender, depth + 1);
+        if (isDefender && !r) return false;
+        if (!isDefender && r) return true;
+      }
+      return isDefender;
+    }
+    function run(b, p, defenderFirst) {
+      const root = boardAt(0); root.copyFrom(b);
+      if (defenderFirst) root.ko = PASS;
+      try { return search(root, p, defenderFirst, 0); } catch (e) { if (e === "budget") return false; throw e; }
+    }
+    // returns null if not laddered, else array of working attacker moves (empty for 1-liberty chains)
+    return function laddered(b, p, libs) {
+      nodes = 0; maxDepth = Math.floor(n * n * 3 / 2);
+      if (libs === 1) return run(b, p, true) ? [] : null;
+      const c = b.color[p], o = 3 - c, working = [];
+      const two = chainLibs(b, p);
+      const tmp = new Board(n);
+      for (const m of two) {
+        if (!b.isLegal(m, o)) continue;
+        tmp.copyFrom(b); tmp.toPlay = o; tmp.play(m);
+        nodes = 0;
+        if (run(tmp, p, true)) working.push(m);
+      }
+      return working.length ? working : null;
+    };
+  }
+
+  function iterLadders(b, laddered, f) {
+    const solved = new Map();
+    for (const p of b.pts) {
+      const c = b.color[p];
+      if (c !== BLACK && c !== WHITE) continue;
+      const libs = b.libs(b.head[p], 3);
+      if (libs !== 1 && libs !== 2) continue;
+      const h = b.head[p];
+      if (solved.has(h)) { if (solved.get(h)) f(p, []); continue; }
+      const w = laddered(b, p, libs);
+      solved.set(h, w !== null);
+      if (w !== null) f(p, w);
+    }
+  }
+
+  function nnPos(b, p) { const [x, y] = b.xy(p); return y * NN + x; }
+
+  // moves: list of board points / PASS from the empty board, black first. komi from white's view.
+  function featurize(n, moves, komi, out, pda) {
+    const spatial = out ? out.spatial : new Float32Array(NSP * AREA);
+    const glob = out ? out.global : new Float32Array(NGL);
+    spatial.fill(0); glob.fill(0);
+    // boards after moves.length, -1, -2
+    const L = moves.length;
+    const boards = [null, null, null];
+    const b = new Board(n);
+    for (let i = 0; i <= L; i++) {
+      const back = L - i;
+      if (back <= 2) { const c = new Board(n); c.copyFrom(b); boards[2 - back] = c; }
+      if (i < L) b.play(moves[i]);
+    }
+    const cur = boards[2];
+    const pla = cur.toPlay, opp = 3 - pla;
+    const set = (pos, ch) => { spatial[ch * AREA + pos] = 1; };
+
+    for (const p of cur.pts) {
+      const pos = nnPos(cur, p);
+      set(pos, 0);
+      const c = cur.color[p];
+      if (c === pla) set(pos, 1); else if (c === opp) set(pos, 2);
+      if (c === pla || c === opp) {
+        const libs = cur.libs(cur.head[p], 4);
+        if (libs === 1) set(pos, 3); else if (libs === 2) set(pos, 4); else if (libs === 3) set(pos, 5);
+      }
+    }
+    if (cur.ko !== PASS) set(nnPos(cur, cur.ko), 6);
+
+    // area: stones plus empty regions bordered by a single colour (KataGo fills these planes under area scoring only)
+    const area = RULES === "chinese";
+    let areaScore = 0;
+    const seen = new Uint8Array(cur.L);
+    if (area) for (const p of cur.pts) {
+      const c = cur.color[p];
+      if (c === BLACK || c === WHITE) { set(nnPos(cur, p), c === pla ? 18 : 19); areaScore += c === pla ? 1 : -1; continue; }
+      if (seen[p]) continue;
+      const region = [p]; seen[p] = 1; let bb = false, ww = false;
+      for (let i = 0; i < region.length; i++) for (const d of cur.dirs) {
+        const q = region[i] + d, cq = cur.color[q];
+        if (cq === BLACK) bb = true; else if (cq === WHITE) ww = true;
+        else if (cq === EMPTY && !seen[q]) { seen[q] = 1; region.push(q); }
+      }
+      const owner = bb && !ww ? BLACK : ww && !bb ? WHITE : 0;
+      if (owner) for (const q of region) { set(nnPos(cur, q), owner === pla ? 18 : 19); areaScore += owner === pla ? 1 : -1; }
+    }
+
+    // move history
+    const hist = Math.min(5, L);
+    for (let k = 0; k < hist; k++) {
+      const m = moves[L - 1 - k];
+      if (m === PASS) glob[k] = 1; else set(nnPos(cur, m), 9 + k);
+    }
+
+    // ladders
+    const laddered = makeLadderSolver(n);
+    iterLadders(cur, laddered, (p, working) => {
+      set(nnPos(cur, p), 14);
+      if (cur.color[p] === opp && cur.libs(cur.head[p], 2) > 1) for (const w of working) set(nnPos(cur, w), 17);
+    });
+    const prev = hist < 1 ? cur : boards[1];
+    iterLadders(prev, laddered, p => set(nnPos(prev, p), 15));
+    const prev2 = hist < 2 ? prev : boards[0];
+    iterLadders(prev2, laddered, p => set(nnPos(prev2, p), 16));
+
+    // globals
+    let selfKomi = pla === WHITE ? komi : -komi;
+    const bArea = n * n;
+    selfKomi = Math.max(-bArea - 20, Math.min(bArea + 20, selfKomi));
+    glob[5] = selfKomi / 20;
+    // territory scoring (glob 9) with seki tax (glob 10); ko simple and suicide illegal are the zero defaults
+    if (!area) { glob[9] = 1; glob[10] = 1; }
+    glob[14] = L > 0 && moves[L - 1] === PASS ? 1 : 0;
+    // playout doubling advantage: >0 plays as if stronger than the opponent (sharper), <0 more cautious
+    if (pda) { glob[15] = 1; glob[16] = 0.5 * pda; }
+    // the komi parity wave is given under area scoring only
+    if (!area) return { spatial, global: glob, pla, board: cur };
+    const even = (n * n) % 2 === 0;
+    const komiFloor = even ? Math.floor(selfKomi / 2) * 2 : Math.floor((selfKomi - 1) / 2) * 2 + 1;
+    let delta = Math.max(0, Math.min(2, selfKomi - komiFloor));
+    glob[18] = delta < 0.5 ? delta : delta < 1.5 ? 1 - delta : delta - 2;
+    return { spatial, global: glob, pla, board: cur };
+  }
+
+  return { featurize, setRules, rules, NN, AREA, NSP, NGL };
+}
+
+// KataGo residual network evaluated with TensorFlow.js, NHWC layout.
+// Layout format 1 (export_tf.py): plain v8-10 nets. Format 2 (export_tf2.py): v8-15 incl. nested bottleneck nets.
+function GoTFNet(tf) {
+  "use strict";
+  function halfToFloat(u16) {
+    const out = new Float32Array(u16.length);
+    for (let i = 0; i < u16.length; i++) {
+      const h = u16[i], s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 0x1f, f = h & 0x3ff;
+      out[i] = e === 0 ? s * f * 5.960464477539063e-8 : e === 31 ? (f ? NaN : s * Infinity) : s * (1 + f / 1024) * Math.pow(2, e - 15);
+    }
+    return out;
+  }
+
+  // meta: parsed JSON layout, buf: ArrayBuffer of float16 weights
+  // opts.profile: HumanSL profile to play as (one of meta.metaProfiles; the first by default)
+  function build(meta, buf, opts) {
+    let profile = opts && opts.profile; // setProfile changes it: Sai and Takemiya share one download
+    // converted one tensor at a time so a big net never holds a full float32 copy of itself in memory
+    const halves = new Uint16Array(buf, 0, meta.bytes ? meta.bytes >> 1 : buf.byteLength >> 1);
+    const W = {};
+    for (const t of meta.tensors) {
+      const size = t.shape.reduce((a, b) => a * b, 1);
+      W[t.name] = tf.tensor(halfToFloat(halves.subarray(t.offset, t.offset + size)), t.shape, "float32");
+    }
+    for (const p in meta.metaExtra || {}) W["meta." + p] = tf.tensor(Float32Array.from(meta.metaExtra[p]), [meta.metaExtra[p].length], "float32");
+    for (const t of meta.f32 || []) W[t.name] = tf.tensor(new Float32Array(buf, t.byteOffset, t.shape.reduce((a, b) => a * b, 1)), t.shape, "float32");
+    const conv = (x, name) => tf.conv2d(x, W[name], 1, "same");
+    const actFn = (y, a) => a === "mish" ? tf.mul(y, tf.tanh(tf.softplus(y))) : a === "silu" ? tf.mul(y, tf.sigmoid(y)) : a === "id" ? y : tf.relu(y);
+    const bnAct = (x, name, mask, act = true) => {
+      let y = tf.add(tf.mul(x, W[name + ".s"]), W[name + ".b"]);
+      if (act) y = actFn(y, act === true ? "relu" : act);
+      return tf.mul(y, mask);
+    };
+    const v2 = meta.format === 2, A = meta.acts || {};
+    const ropeQ = {}; // query-head RoPE tables, built on first use and kept with the weights
+    const asBias = v => tf.expandDims(tf.expandDims(v, 1), 1);
+    // grouped-query attention: each key/value head serves g query heads in a row (head h uses kv head h/g)
+    const repeatHeads = (x, g, axis) => tf.gather(x, Array.from({ length: x.shape[axis] * g }, (_, h) => Math.floor(h / g)), axis);
+    // RoPE without 5-D tensors (the WebAssembly backend fails on them): x*cos2 + swapPairs(x)*sin2, where cos2/sin2 repeat
+    // each pair's value on both channels (sin2 negated on the first) and swapPairs is a fixed DxD permutation
+    const ropeTab = {};
+    function ropeTables(p) {
+      if (ropeTab[p]) return ropeTab[p];
+      const cos = W[p + "cos"], [L, Hk, P] = cos.shape, c = cos.dataSync(), sn = W[p + "sin"].dataSync();
+      const c2 = new Float32Array(L * Hk * P * 2), s2 = new Float32Array(L * Hk * P * 2);
+      for (let i = 0; i < L * Hk * P; i++) { c2[2 * i] = c2[2 * i + 1] = c[i]; s2[2 * i] = -sn[i]; s2[2 * i + 1] = sn[i]; }
+      const D = P * 2, sw = new Float32Array(D * D);
+      for (let q = 0; q < P; q++) { sw[(2 * q) * D + 2 * q + 1] = 1; sw[(2 * q + 1) * D + 2 * q] = 1; }
+      return (ropeTab[p] = { cos: tf.keep(tf.tensor3d(c2, [L, Hk, D])), sin: tf.keep(tf.tensor3d(s2, [L, Hk, D])), swap: tf.keep(tf.tensor2d(sw, [D, D])) });
+    }
+
+    // spatial: [N,19,19,22] float32, global: [N,19]
+    function forward(spatial, global) {
+      return tf.tidy(() => {
+        const mask = tf.slice(spatial, [0, 0, 0, 0], [-1, -1, -1, 1]);
+        const maskSum = tf.sum(mask, [1, 2]);            // [N,1]
+        const f14 = tf.mul(tf.sub(tf.sqrt(maskSum), 14), 0.1);
+        const f14sq = tf.sub(tf.mul(f14, f14), 0.1);
+        const maskM1 = tf.sub(mask, 1);
+        const gpool = (x, valueHead) => {
+          const mean = tf.div(tf.sum(x, [1, 2]), maskSum);
+          const third = valueHead ? tf.mul(mean, f14sq) : tf.max(tf.add(x, maskM1), [1, 2]);
+          return tf.concat([mean, tf.mul(mean, f14), third], 1);
+        };
+        let x = tf.add(conv(spatial, "init.conv"), asBias(tf.matMul(global, W["init.mm"])));
+        // HumanSL: the chosen profile's precomputed metadata bias (see export_tf2.py)
+        if (meta.metaProfiles && meta.metaProfiles.length) x = tf.add(x, W["meta." + (profile || meta.metaProfiles[0])]);
+        const n0 = spatial.shape[0], flatMask = tf.reshape(mask, [n0, 361, 1]);
+        const keyBias = tf.reshape(tf.mul(tf.sub(flatMask, 1), 1e9), [n0, 1, 1, 361]);
+        // RMSNorm across channels at each point (transformer blocks), x: [N,361,C]
+        const tnorm = (x, nm) => tf.mul(tf.mul(x, tf.rsqrt(tf.add(tf.mean(tf.square(x), -1, true), meta.norms[nm]))), W[nm]);
+        const lin = (x, nm) => { const [a, b, c] = x.shape; return tf.reshape(tf.matMul(tf.reshape(x, [a * b, c]), W[nm]), [a, b, -1]); };
+        // rotate interleaved channel pairs; x: [N,361,H,D], cos/sin: [361,H,D], swap: [D,D]
+        const rope = (x, cos, sin, swap) => {
+          const [a, , h, d] = x.shape, sw = tf.reshape(tf.matMul(tf.reshape(x, [-1, d]), swap), [a, 361, h, d]);
+          return tf.add(tf.mul(x, cos), tf.mul(sw, sin));
+        };
+        const tblock = (x, b) => {
+          const p = b.p, [N, , , C] = x.shape, t = tf.reshape(x, [N, 361, C]);
+          let out;
+          if (b.kind === "transformer_ffn_block") {
+            const h = tnorm(t, p + "ln");
+            out = lin(tf.mul(actFn(lin(h, p + "l1"), "silu"), lin(h, p + "gate")), p + "l2");
+          } else {
+            const h = tnorm(t, p + "ln"), H = b.heads, KV = b.kvHeads, g = H / KV;
+            let q = tf.reshape(lin(h, p + "q"), [N, 361, H, b.qDim]), k = tf.reshape(lin(h, p + "k"), [N, 361, KV, b.qDim]);
+            const v = tf.reshape(lin(h, p + "v"), [N, 361, KV, b.vDim]);
+            if (b.rope) {
+              const T = ropeQ[p] || (ropeQ[p] = (t => g === 1 ? t : { cos: tf.keep(repeatHeads(t.cos, g, 1)), sin: tf.keep(repeatHeads(t.sin, g, 1)), swap: t.swap })(ropeTables(p)));
+              const K = ropeTables(p);
+              q = rope(q, T.cos, T.sin, T.swap); k = rope(k, K.cos, K.sin, K.swap);
+            }
+            const kh = tf.transpose(g === 1 ? k : repeatHeads(k, g, 2), [0, 2, 1, 3]), vh = tf.transpose(g === 1 ? v : repeatHeads(v, g, 2), [0, 2, 1, 3]);
+            const scores = tf.add(tf.mul(tf.matMul(tf.transpose(q, [0, 2, 1, 3]), kh, false, true), 1 / Math.sqrt(b.qDim)), keyBias);
+            const o = tf.matMul(tf.softmax(scores), vh);                       // [N,H,361,vDim]
+            out = lin(tf.reshape(tf.transpose(o, [0, 2, 1, 3]), [N, 361, H * b.vDim]), p + "o");
+          }
+          return tf.add(x, tf.reshape(tf.mul(out, flatMask), [N, 19, 19, C]));
+        };
+        const block = (x, b) => {
+          const p = b.p;
+          if (b.kind.startsWith("transformer")) return tblock(x, b);
+          if (b.kind === "nested_bottleneck_block") {
+            let h = conv(bnAct(x, p + "pre", mask, b.preAct), p + "preconv");
+            for (const ib of b.inner) h = block(h, ib);
+            return tf.add(x, conv(bnAct(h, p + "post", mask, b.postAct), p + "postconv"));
+          }
+          const o = bnAct(x, p + "pre", mask, b.preAct || true);
+          let a = conv(o, p + "conv1");
+          if (b.kind === "gpool_block") {
+            const g = bnAct(conv(o, p + "gconv"), p + "gbn", mask, b.gAct || true);
+            a = tf.add(a, asBias(tf.matMul(gpool(g, false), W[p + "gmm"])));
+          }
+          a = bnAct(a, p + "mid", mask, b.midAct || true);
+          return tf.add(x, conv(a, p + "conv2"));
+        };
+        const tree = v2 ? meta.tree : meta.blocks.map((kind, i) => ({ kind, p: "b" + i + "." }));
+        for (const b of tree) x = block(x, b);
+        let trunk;
+        if (meta.tipNorm) {
+          // RMSNorm with gamma/beta: over channels at each point, or over all channels and points ("spatial")
+          const ms = meta.tipNorm.spatial ? tf.div(tf.sum(tf.mul(tf.square(x), mask), [1, 2, 3], true), tf.mul(tf.reshape(maskSum, [-1, 1, 1, 1]), x.shape[3]))
+            : tf.mean(tf.square(x), -1, true);
+          trunk = tf.mul(actFn(tf.add(tf.mul(tf.mul(x, tf.rsqrt(tf.add(ms, meta.tipNorm.eps))), W["tip.g"]), W["tip.b"]), A.tip || "relu"), mask);
+        } else trunk = bnAct(x, "tip", mask, A.tip || true);
+        const g1 = bnAct(conv(trunk, "p.g1"), "p.g1bn", mask, A.g1 || true);
+        const pooled = gpool(g1, false);
+        let p1 = tf.add(conv(trunk, "p.p1"), asBias(tf.matMul(pooled, W["p.gmm"])));
+        p1 = bnAct(p1, "p.p1bn", mask, A.p1 || true);
+        let p2 = conv(p1, "p.p2");
+        if (v2 && meta.policyChannels > 1) p2 = tf.slice(p2, [0, 0, 0, 0], [-1, -1, -1, 1]);
+        p2 = tf.add(tf.mul(p2, mask), tf.mul(maskM1, 5000));
+        const n = spatial.shape[0];
+        let pass = tf.matMul(pooled, W["p.pass"]);
+        if (A.pass) pass = tf.matMul(actFn(tf.add(pass, W["p.passb"]), A.pass), W["p.pass2"]);
+        if (pass.shape[1] > 1) pass = tf.slice(pass, [0, 0], [-1, 1]);
+        const policy = tf.concat([tf.reshape(p2, [n, 361]), pass], 1);
+        const v1 = bnAct(conv(trunk, "v.v1"), "v.v1bn", mask, A.v1 || true);
+        const vh = actFn(tf.add(tf.matMul(gpool(v1, true), W["v.v2"]), W["v.v2b"]), A.v2 || "relu");
+        const value = tf.add(tf.matMul(vh, W["v.v3"]), W["v.v3b"]);
+        let score = tf.add(tf.matMul(vh, W["v.sv3"]), W["v.sv3b"]);
+        if (v2 && (meta.scoreMul !== 1 || meta.leadMul !== 1)) {
+          const k = [meta.scoreMul, 1, meta.leadMul].concat(Array(score.shape[1] - 3).fill(1));
+          score = tf.mul(score, tf.tensor1d(k));
+        }
+        const own = tf.reshape(tf.tanh(tf.mul(conv(v1, "v.own"), mask)), [n, 361]);
+        return [policy, value, score, own];
+      });
+    }
+
+    // inputs in KataGo NCHW order (22*361 per position); returns plain arrays per position
+    async function run(batch) {
+      const n = batch.length;
+      const sp = new Float32Array(n * 361 * 22), gl = new Float32Array(n * 19);
+      batch.forEach((b, k) => {
+        const s = b.spatial, base = k * 361 * 22;
+        for (let c = 0; c < 22; c++) { const off = c * 361; for (let i = 0; i < 361; i++) sp[base + i * 22 + c] = s[off + i]; }
+        gl.set(b.global, k * 19);
+      });
+      const tsp = tf.tensor4d(sp, [n, 19, 19, 22]), tgl = tf.tensor2d(gl, [n, 19]);
+      const outs = forward(tsp, tgl);
+      tsp.dispose(); tgl.dispose();
+      const data = await Promise.all(outs.map(t => t.data()));
+      outs.forEach(t => t.dispose());
+      const res = [];
+      for (let k = 0; k < n; k++) res.push({
+        policy: data[0].subarray(k * 362, k * 362 + 362), value: data[1].subarray(k * 3, k * 3 + 3),
+        score: data[2].subarray(k * (data[2].length / n), k * (data[2].length / n) + 4), own: data[3].subarray(k * 361, k * 361 + 361)
+      });
+      return res;
+    }
+    // frees the weights (a big brain that failed its warmup on the GPU is rebuilt on WebAssembly)
+    const dispose = () => { for (const k in W) W[k].dispose(); };
+    const setProfile = p => { if (p && !W["meta." + p]) throw new Error("no HumanSL profile " + p); profile = p; };
+    return { run, forward, dispose, setProfile, getProfile: () => profile || (meta.metaProfiles || [])[0], name: meta.name };
+  }
+  return { build };
+}
+
+// Neural-net guided MCTS (PUCT with batched leaf evaluation) on top of a KataGo network.
+// net.run(batch of {spatial, global}) -> [{policy(362 logits), value(3 logits), score, own}]
+function GoNNAI(E, F, net) {
+  "use strict";
+  const { Board, PASS } = E;
+  const AREA = F.AREA;
+  const cache = new Map();
+  const CACHE_MAX = 30000;
+
+  function softmaxMasked(logits, legal, temp) {
+    let mx = -Infinity;
+    for (let i = 0; i < legal.length; i++) if (legal[i] && logits[i] > mx) mx = logits[i];
+    const p = new Float32Array(legal.length); let s = 0;
+    for (let i = 0; i < legal.length; i++) if (legal[i]) { p[i] = Math.exp((logits[i] - mx) / temp); s += p[i]; }
+    for (let i = 0; i < p.length; i++) p[i] /= s;
+    return p;
+  }
+  const keyOf = (n, moves, komi, pda) => F.rules() + ":" + n + ":" + komi + ":" + (pda || 0) + ":" + moves.join(",");
+
+  // Evaluate several positions at once; values are from the view of the player to move.
+  // pdaFor(moves) gives the playout-doubling-advantage input for the player to move in that position
+  async function evalMany(n, list, komi, pdaFor) {
+    const out = new Array(list.length), todo = [], feats = [];
+    list.forEach((moves, i) => {
+      const pda = pdaFor ? pdaFor(moves) : 0;
+      const hit = cache.get(keyOf(n, moves, komi, pda));
+      if (hit) out[i] = hit; else { todo.push(i); feats.push(F.featurize(n, moves, komi, null, pda)); }
+    });
+    if (todo.length) {
+      const res = await net.run(feats);
+      // a GPU that has stopped working returns zeros or NaN: a real network never gives a flat policy
+      for (const r of res) {
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < AREA; i++) { const v = r.policy[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+        if (!(hi - lo > 1e-3) || !isFinite(r.value[0] + r.value[1] + r.value[2])) throw new Error("bad network output");
+      }
+      todo.forEach((i, k) => {
+        const f = feats[k], r = res[k], b = f.board, legal = new Uint8Array(AREA + 1);
+        for (const p of b.pts) if (b.isLegal(p, b.toPlay)) { const [x, y] = b.xy(p); legal[y * 19 + x] = 1; }
+        legal[AREA] = 1;
+        const logits = Float32Array.from(r.policy);
+        const v = r.value, m = Math.max(v[0], v[1], v[2]);
+        const ew = Math.exp(v[0] - m), el = Math.exp(v[1] - m), en = Math.exp(v[2] - m), es = ew + el + en;
+        const ev = {
+          policy: softmaxMasked(logits, legal, 1), logits, legal, win: ew / es, loss: el / es,
+          scoreMean: r.score[0] * 20, lead: r.score[2] * 20, own: Float32Array.from(r.own), pla: b.toPlay
+        };
+        if (cache.size > CACHE_MAX) cache.clear();
+        cache.set(keyOf(n, list[i], komi, pdaFor ? pdaFor(list[i]) : 0), ev);
+        out[i] = ev;
+      });
+    }
+    return out;
+  }
+  async function evaluate(n, moves, komi, pdaFor) { return (await evalMany(n, [moves], komi, pdaFor))[0]; }
+
+  // Dead stones from KataGo's ownership, averaged over the board's 8 rotations and reflections and both sides to move,
+  // since one raw evaluation can misread a long chain (the site owner: the count must be right on its own, with no taps). A chain is dead when its stones on average belong to the opponent. Two touching chains of opposite colours
+  // can't both be dead (whoever killed one owns the other), so when they are, the one the network is less sure of lives
+  // (a reported count: a living black wall was marked dead together with the white stones it had captured).
+  async function findDead(b, pts, komi) {
+    const m = b.n - 1, sym = (k, x, y) => { if (k & 1) x = m - x; if (k & 2) y = m - y; return k & 4 ? [y, x] : [x, y]; }, lists = [];
+    for (let k = 0; k < 8; k++) { const t = pts.map(p => p === PASS ? PASS : b.pt(...sym(k, ...b.xy(p)))); lists.push(t, t.concat(PASS)); }
+    const evs = await evalMany(b.n, lists, komi);
+    const ownBlack = q => {
+      const [x, y] = b.xy(q); let o = 0;
+      evs.forEach((ev, j) => { const [a, c] = sym(j >> 1, x, y), v = ev.own[c * 19 + a]; o += ev.pla === E.BLACK ? v : -v; });
+      return o / evs.length;
+    };
+    const chains = [], chainAt = new Map();
+    for (const p of b.pts) {
+      const c = b.color[p]; if ((c !== E.BLACK && c !== E.WHITE) || chainAt.has(p)) continue;
+      const ch = { c, stones: [p], d: 0 }; chainAt.set(p, ch);
+      for (let i = 0; i < ch.stones.length; i++) for (const d of b.dirs) {
+        const q = ch.stones[i] + d; if (b.color[q] === c && !chainAt.has(q)) { chainAt.set(q, ch); ch.stones.push(q); }
+      }
+      const s = ch.stones.reduce((a, q) => a + ownBlack(q), 0) / ch.stones.length;
+      ch.d = c === E.BLACK ? -s : s; // above 0: the opponent owns it
+      chains.push(ch);
+    }
+    const dead = new Set(chains.filter(ch => ch.d > 0.3));
+    for (const ch of [...dead].sort((a, b) => b.d - a.d)) {
+      if (!dead.has(ch)) continue;
+      for (const p of ch.stones) for (const d of b.dirs) {
+        const nb = chainAt.get(p + d); if (nb && nb.c !== ch.c && dead.has(nb)) dead.delete(nb);
+      }
+    }
+    const out = new Set(); for (const ch of dead) ch.stones.forEach(q => out.add(q));
+    // the averaged ownership goes with the result, for the count of an area left open (E.countScore)
+    const own = new Map(); out.own = q => { if (!own.has(q)) own.set(q, ownBlack(q)); return own.get(q); };
+    return out;
+  }
+
+  function Node() { this.N = 0; this.W = 0; this.L = 0; this.vl = 0; this.slots = null; this.priors = null; this.kids = null; this.pending = false; }
+  function expandFrom(node, ev) {
+    const slots = [], pri = [];
+    for (let i = 0; i <= AREA; i++) if (ev.legal[i] && ev.policy[i] > 1e-5) { slots.push(i); pri.push(ev.policy[i]); }
+    node.slots = Int16Array.from(slots); node.priors = Float32Array.from(pri); node.kids = new Array(slots.length).fill(null);
+  }
+
+  const CPUCT = 1.1, FPU = 0.2;
+  function selectChild(node) {
+    const sq = Math.sqrt(Math.max(1, node.N + node.vl));
+    const parentQ = node.N > 0 ? node.W / node.N : 0;
+    let visitedP = 0;
+    for (let i = 0; i < node.kids.length; i++) { const k = node.kids[i]; if (k && k.N + k.vl > 0) visitedP += node.priors[i]; }
+    const fpu = parentQ - FPU * Math.sqrt(visitedP);
+    let best = -1, bv = -Infinity;
+    for (let i = 0; i < node.kids.length; i++) {
+      const k = node.kids[i];
+      const n = k ? k.N + k.vl : 0;
+      // child W is from the child's player-to-move view, so negate; virtual losses count against the parent
+      const q = n > 0 ? (-k.W - k.vl) / n : fpu;
+      const v = q + CPUCT * node.priors[i] * sq / (1 + n);
+      if (v > bv) { bv = v; best = i; }
+    }
+    return best;
+  }
+
+  function terminalValue(n, moves, komi, sw) {
+    const b = new Board(n); for (const m of moves) b.play(m);
+    const v = (E.countScore(b, null, F.rules(), komi).lead > 0 ? 1 : -1) * (1 + sw);
+    return b.toPlay === E.BLACK ? v : -v;
+  }
+  function terminalLead(n, moves, komi) {
+    const b = new Board(n); for (const m of moves) b.play(m);
+    const d = E.countScore(b, null, F.rules(), komi).lead; return b.toPlay === E.BLACK ? d : -d;
+  }
+  const slotToPoint = (b, slot) => slot === AREA ? PASS : b.pt(slot % 19, (slot / 19) | 0);
+
+  // opts: visits, timeMs, batch, onProgress(info), temperature (weak levels play from the raw policy)
+  async function think(n, moves, komi, opts) {
+    opts = opts || {};
+    const maxVisits = opts.visits || 100, timeMs = opts.timeMs || 1e9, B = opts.batch || 8;
+    const t0 = Date.now(), base = new Board(n);
+    // style: pda > 0 plays sharper (as if stronger than the opponent), < 0 safer; sw rewards bigger margins
+    const pdaVal = opts.pda || 0, sw = opts.scoreWeight || 0;
+    const rootParity = moves.length % 2;
+    const pdaFor = pdaVal ? (ms => ms.length % 2 === rootParity ? pdaVal : -pdaVal) : null;
+    const util = ev => ev.win - ev.loss + sw * (2 / Math.PI) * Math.atan(ev.lead / 15);
+    const root = new Node();
+    const rootEv = await evaluate(n, moves, komi, pdaFor);
+    expandFrom(root, rootEv);
+    root.N = 1; root.W = util(rootEv); root.L = rootEv.lead;
+    // an attacking or defending style biases the evaluation (pda), so the numbers shown come from an unbiased one:
+    // Kuro and Joker (attack style, sampled moves) otherwise showed themselves about 12 points ahead in an even game
+    if (opts.temperature) { const s = summary(root, base, pdaVal ? await evaluate(n, moves, komi) : rootEv); s.move = sampleByPolicy(n, moves, base, rootEv, opts.temperature, opts.blunder || 0, opts.local || 0, opts.noFloat, opts.keepTerritory, opts.follow || 0, opts.soft, opts.wild); return s; }
+    let lastReport = 0;
+    while (root.N - 1 < maxVisits && Date.now() - t0 < timeMs) {
+      if (opts.shouldStop && opts.shouldStop()) break;
+      // let the page draw and take clicks between batches; the WebAssembly and CPU backends never yield on their own
+      await new Promise(r => setTimeout(r, 0));
+      const want = Math.min(B, maxVisits - (root.N - 1));
+      const leaves = [];
+      for (let k = 0; k < want; k++) {
+        let node = root; const path = [root]; const ms = moves.slice(); let done = null, doneLead = 0;
+        while (true) {
+          const i = selectChild(node);
+          ms.push(slotToPoint(base, node.slots[i]));
+          let c = node.kids[i]; if (!c) c = node.kids[i] = new Node();
+          path.push(c); node = c;
+          const L = ms.length;
+          if (L >= 2 && ms[L - 1] === PASS && ms[L - 2] === PASS) { done = terminalValue(n, ms, komi, sw); doneLead = terminalLead(n, ms, komi); break; }
+          if (!node.slots) break;
+        }
+        if (done === null && node.pending) break; // collided with a leaf already queued
+        for (const p of path) p.vl++;
+        if (done !== null) { leaves.push({ path, value: done, lead: doneLead }); continue; }
+        node.pending = true;
+        leaves.push({ path, ms, node });
+      }
+      if (!leaves.length) break;
+      const need = leaves.filter(l => l.ms);
+      if (need.length) {
+        const evs = await evalMany(n, need.map(l => l.ms), komi, pdaFor);
+        need.forEach((l, i) => { expandFrom(l.node, evs[i]); l.node.pending = false; l.value = util(evs[i]); l.lead = evs[i].lead; });
+      }
+      for (const l of leaves) {
+        let v = l.value, ld = l.lead;
+        for (let d = l.path.length - 1; d >= 0; d--) { const p = l.path[d]; p.vl--; p.N++; p.W += v; p.L += ld; v = -v; ld = -ld; }
+      }
+      if (opts.onProgress && Date.now() - lastReport > 250) { lastReport = Date.now(); opts.onProgress(summary(root, base, rootEv, opts.top)); }
+      if (opts.earlyStop && root.N > 64 && settledEarly(root, maxVisits, timeMs, t0)) break;
+    }
+    const s = summary(root, base, rootEv, opts.top);
+    s.elapsed = Date.now() - t0;
+    if (opts.local) await preferLocal(n, moves, komi, base, root, rootEv, s, opts.local, opts.localMargin || 0.05, pdaFor);
+    await avoidEdge(n, moves, komi, base, root, s, pdaFor);
+    if (opts.fight) await preferFight(n, moves, komi, base, root, s, opts.fight, pdaFor);
+    if (opts.era) await preferEra(n, moves, komi, base, root, s, opts.era, pdaFor);
+    if (opts.solid) await preferSolid(n, moves, komi, base, root, s, opts.solid, pdaFor);
+    if (opts.creative) await preferCreative(n, moves, komi, base, root, s, opts.creative, pdaFor);
+    if (opts.tenuki && moves.length < (opts.tenuki.until || 150)) await preferTenuki(n, moves, komi, base, root, s, opts.tenuki, pdaFor);
+    if (opts.cosmic && moves.length < (opts.cosmic.until || 150)) await preferHigh(n, moves, komi, base, root, s, opts.cosmic, pdaFor);
+    if (opts.no33 && moves.length < opts.no33) avoid33(n, base, root, s);
+    if (pdaVal || sw) {
+      // style settings bias the search values, so report an unbiased evaluation for display
+      const plain = await evaluate(n, moves, komi);
+      s.winrate = plain.win / (plain.win + plain.loss); s.lead = plain.lead; s.own = plain.own;
+    }
+    return s;
+  }
+
+  // stop searching once more thinking cannot change the move: the runner-up could not catch up with the visits left,
+  // or one move has taken nearly all the visits (a forced answer, an obvious capture)
+  function settledEarly(root, maxVisits, timeMs, t0) {
+    if (!root.kids) return false;
+    let a = 0, b = 0;
+    for (const k of root.kids) if (k) { if (k.N > a) { b = a; a = k.N; } else if (k.N > b) b = k.N; }
+    const done = root.N - 1, spent = Date.now() - t0;
+    const left = Math.min(maxVisits - done, done / Math.max(spent, 1) * (timeMs - spent));
+    if (a - b > left) return true;
+    return done >= Math.max(150, maxVisits * 0.15) && a >= 0.9 * done;
+  }
+
+  // Answer near the opponent's last move when that costs at most `margin` win rate against the best move found;
+  // a clearly bigger point elsewhere is still played.
+  function nearLast(moves, base, local) {
+    const last = moves[moves.length - 1];
+    if (!local || last === undefined || last === PASS) return null;
+    const [lx, ly] = base.xy(last);
+    return i => i < AREA && Math.abs(i % 19 - lx) <= local && Math.abs(((i / 19) | 0) - ly) <= local;
+  }
+  async function preferLocal(n, moves, komi, base, root, rootEv, s, local, margin, pdaFor) {
+    const near = nearLast(moves, base, local);
+    if (!near || s.move === PASS) return;
+    const [bx, by] = base.xy(s.move);
+    if (near(by * 19 + bx)) return;
+    let mass = 0, li = -1;
+    for (let i = 0; i < root.slots.length; i++) if (near(root.slots[i])) { mass += root.priors[i]; if (li < 0 || root.priors[i] > root.priors[li]) li = i; }
+    if (li < 0 || mass < 0.15) return;
+    const localMove = slotToPoint(base, root.slots[li]);
+    const [eb, el] = await evalMany(n, [moves.concat([s.move]), moves.concat([localMove])], komi, pdaFor);
+    const mine = ev => ev.loss / (ev.win + ev.loss); // children are evaluated from the opponent's side
+    if (mine(el) >= mine(eb) - margin) { s.move = localMove; s.winrate = mine(el); }
+  }
+
+  // Fighting style: among the searched moves that cost at most `margin` win rate against the best, play the one that
+  // presses the opponent hardest: touching their stones, cutting two of their groups apart, leaving one short of liberties
+  function fightScore(base, p) {
+    const me = base.toPlay, op = me === E.BLACK ? E.WHITE : E.BLACK;
+    if (!base.isLegal(p, me)) return -1;
+    const near = new Set();
+    for (const d of base.dirs) { const q = p + d; if (base.color[q] === op) near.add(base.head[q]); }
+    if (!near.size) return 0;
+    const b = new Board(base.n); b.copyFrom(base); b.play(p);
+    let score = 1 + (near.size >= 2 ? 2 : 0), mine = b.libs(b.head[p], 3);
+    if (mine < 2) return 0; // a move that walks into atari is not a fight, it is a gift
+    for (const h of near) {
+      if (b.color[h] !== op) { score += 4; continue; } // captured
+      const l = b.libs(b.head[h], 3);
+      score += l === 1 ? 3 : l === 2 ? 2 : 0;
+    }
+    return score;
+  }
+  async function preferFight(n, moves, komi, base, root, s, margin, pdaFor) {
+    if (s.move === PASS || moves.length < 2) return;
+    const best = s.top[0], cands = [];
+    for (const c of s.top) {
+      if (c.move === PASS || c.visits < Math.max(2, best.visits * 0.1)) continue;
+      const f = fightScore(base, c.move);
+      if (f > 0) cands.push({ move: c.move, f });
+    }
+    const f0 = fightScore(base, s.move);
+    cands.sort((a, b) => b.f - a.f);
+    const pick = cands[0];
+    if (!pick || pick.move === s.move || pick.f <= f0) return;
+    const [eb, ef] = await evalMany(n, [moves.concat([s.move]), moves.concat([pick.move])], komi, pdaFor);
+    const mine = ev => ev.loss / (ev.win + ev.loss);
+    if (mine(ef) >= mine(eb) - margin) { s.move = pick.move; s.winrate = mine(ef); }
+  }
+
+  // Period style (Sai): the root priors come from a HumanSL network set to an era's professionals. Of its favourite moves,
+  // play the one it likes most that costs at most era.margin win rate and era.points of lead against the searched best,
+  // so the search keeps him strong but the choice between near-equal moves is the old masters'
+  async function preferEra(n, moves, komi, base, root, s, era, pdaFor) {
+    if (s.move === PASS) return;
+    const order = [];
+    for (let i = 0; i < root.slots.length; i++) if (root.slots[i] < AREA) order.push(i);
+    order.sort((a, b) => root.priors[b] - root.priors[a]);
+    const top = order.slice(0, era.top || 3).filter(i => root.priors[i] >= root.priors[order[0]] * 0.15).map(i => slotToPoint(base, root.slots[i]));
+    if (!top.length || top[0] === s.move) return;
+    const cands = top.slice(0, top.indexOf(s.move) < 0 ? top.length : top.indexOf(s.move));
+    const evs = await evalMany(n, [moves.concat([s.move])].concat(cands.map(m => moves.concat([m]))), komi, pdaFor);
+    const mine = ev => ev.loss / (ev.win + ev.loss); // children are evaluated from the opponent's side
+    const w0 = mine(evs[0]), l0 = -evs[0].lead;
+    for (let k = 0; k < cands.length; k++) {
+      const ev = evs[k + 1];
+      if (mine(ev) >= w0 - (era.margin || 0.04) && -ev.lead >= l0 - (era.points || 1.5)) { s.move = cands[k]; s.winrate = mine(ev); s.era = true; return; }
+    }
+  }
+
+  // Creative style (Go Seigen): of the moves the search and the network rate near the best, play one at random, weighted
+  // toward the network's liking, so the same position does not always get the same answer
+  async function preferCreative(n, moves, komi, base, root, s, cr, pdaFor) {
+    if (s.move === PASS) return;
+    const seen = new Set([s.move]), cands = [];
+    const best = s.top[0] ? s.top[0].visits : 0;
+    for (const c of s.top) if (c.move !== PASS && c.visits >= Math.max(2, best * 0.1) && !seen.has(c.move)) { seen.add(c.move); cands.push({ m: c.move, p: c.prior }); }
+    const order = [];
+    for (let i = 0; i < root.slots.length; i++) if (root.slots[i] < AREA) order.push(i);
+    order.sort((a, b) => root.priors[b] - root.priors[a]);
+    for (const i of order.slice(0, cr.pool || 6)) if (root.priors[i] >= 0.02) { const m = slotToPoint(base, root.slots[i]); if (!seen.has(m)) { seen.add(m); cands.push({ m, p: root.priors[i] }); } }
+    if (!cands.length) return;
+    const evs = await evalMany(n, [moves.concat([s.move])].concat(cands.map(c => moves.concat([c.m]))), komi, pdaFor);
+    const mine = ev => ev.loss / (ev.win + ev.loss); // children are evaluated from the opponent's side
+    const w0 = mine(evs[0]), l0 = -evs[0].lead;
+    const ok = [{ m: s.move, p: 1, w: w0 }];
+    cands.forEach((c, k) => { const ev = evs[k + 1]; if (mine(ev) >= w0 - (cr.margin || 0.03) && -ev.lead >= l0 - (cr.points || 1)) ok.push({ m: c.m, p: Math.sqrt(c.p) + 0.1, w: mine(ev) }); });
+    if (ok.length < 2) return;
+    let r = Math.random() * ok.reduce((a, o) => a + o.p, 0);
+    for (const o of ok) if ((r -= o.p) <= 0) { if (o.m !== s.move) { s.move = o.m; s.winrate = o.w; s.creative = true; } return; }
+  }
+
+  // Solid style (Lee Changho): a move scores for joining or touching its own stones, for linking two of its groups and
+  // for the liberties of the shape it makes; touching the opponent and a short-of-liberties shape count against it
+  function solidScore(base, p) {
+    const me = base.toPlay, op = me === E.BLACK ? E.WHITE : E.BLACK;
+    if (!base.isLegal(p, me)) return -99;
+    let sc = 0; const mine = new Set();
+    for (const d of base.dirs) { const c = base.color[p + d]; if (c === me) { sc += 2; mine.add(base.head[p + d]); } else if (c === op) sc -= 1; }
+    for (const d of base.diag) if (base.color[p + d] === me) sc += 1;
+    if (mine.size >= 2) sc += 3; // connects two groups
+    const b = new Board(base.n); b.copyFrom(base); b.play(p);
+    const l = b.libs(b.head[p], 4);
+    return sc + (l >= 4 ? 2 : l === 3 ? 1 : l === 1 ? -6 : 0);
+  }
+  async function preferSolid(n, moves, komi, base, root, s, solid, pdaFor) {
+    if (s.move === PASS || moves.length < 6) return;
+    const seen = new Set([s.move]), cands = [];
+    const best = s.top[0] ? s.top[0].visits : 0;
+    for (const c of s.top) if (c.move !== PASS && c.visits >= Math.max(2, best * 0.1) && !seen.has(c.move)) { seen.add(c.move); cands.push(c.move); }
+    const order = [];
+    for (let i = 0; i < root.slots.length; i++) if (root.slots[i] < AREA) order.push(i);
+    order.sort((a, b) => root.priors[b] - root.priors[a]);
+    for (const i of order.slice(0, solid.pool || 5)) if (root.priors[i] >= 0.01) { const m = slotToPoint(base, root.slots[i]); if (!seen.has(m)) { seen.add(m); cands.push(m); } }
+    const s0 = solidScore(base, s.move);
+    const better = cands.map(m => ({ m, sc: solidScore(base, m) })).filter(c => c.sc >= s0 + 2).sort((a, b) => b.sc - a.sc).slice(0, 3);
+    if (!better.length) return;
+    const evs = await evalMany(n, [moves.concat([s.move])].concat(better.map(c => moves.concat([c.m]))), komi, pdaFor);
+    const mine = ev => ev.loss / (ev.win + ev.loss); // children are evaluated from the opponent's side
+    const w0 = mine(evs[0]), l0 = -evs[0].lead;
+    for (let k = 0; k < better.length; k++) {
+      const ev = evs[k + 1];
+      if (mine(ev) >= w0 - (solid.margin || 0.03) && -ev.lead >= l0 - (solid.points || 1)) { s.move = better[k].m; s.winrate = mine(ev); s.solid = true; return; }
+    }
+  }
+
+  // Cosmic style (Takemiya): of the moves the search or the network rates near the best, play the one highest on the board
+  // (fourth line or above, toward the centre) when it costs at most cosmic.margin win rate and cosmic.points of lead
+  const height = (n, base, p) => { const [x, y] = base.xy(p); return Math.min(x, y, n - 1 - x, n - 1 - y); };
+  async function preferHigh(n, moves, komi, base, root, s, cosmic, pdaFor) {
+    if (s.move === PASS) return;
+    const h0 = height(n, base, s.move), seen = new Set([s.move]), cands = [];
+    const best = s.top[0] ? s.top[0].visits : 0;
+    for (const c of s.top) if (c.move !== PASS && c.visits >= Math.max(2, best * 0.1) && !seen.has(c.move)) { seen.add(c.move); cands.push({ move: c.move, prior: c.prior }); }
+    const order = [];
+    for (let i = 0; i < root.slots.length; i++) if (root.slots[i] < AREA) order.push(i);
+    order.sort((a, b) => root.priors[b] - root.priors[a]);
+    for (const i of order.slice(0, cosmic.pool || 4)) { const m = slotToPoint(base, root.slots[i]); if (!seen.has(m)) { seen.add(m); cands.push({ move: m, prior: root.priors[i] }); } }
+    // higher is better up to the sixth line; past that the network's own liking decides (tengen is not the goal)
+    const hs = c => Math.min(5, height(n, base, c.move));
+    const high = cands.filter(c => c.prior >= 0.005 && height(n, base, c.move) >= 3 && height(n, base, c.move) > h0)
+      .sort((a, b) => hs(b) - hs(a) || b.prior - a.prior).slice(0, 4);
+    if (!high.length) return;
+    const evs = await evalMany(n, [moves.concat([s.move])].concat(high.map(c => moves.concat([c.move]))), komi, pdaFor);
+    const mine = ev => ev.loss / (ev.win + ev.loss); // children are evaluated from the opponent's side
+    const w0 = mine(evs[0]), l0 = -evs[0].lead;
+    for (let k = 0; k < high.length; k++) {
+      const ev = evs[k + 1];
+      if (mine(ev) >= w0 - (cosmic.margin || 0.04) && -ev.lead >= l0 - (cosmic.points || 2)) { s.move = high[k].move; s.winrate = mine(ev); s.cosmic = true; return; }
+    }
+  }
+
+  // Light play (Takemiya): when the best move answers next to the opponent's last stone, leave it (tenuki) for a point at
+  // least five lines away, preferring the highest one, if that costs at most tk.margin win rate and tk.points of lead.
+  // A local answer that matters more than that (a fight, a group in danger) is still played
+  async function preferTenuki(n, moves, komi, base, root, s, tk, pdaFor) {
+    const last = moves[moves.length - 1];
+    if (s.move === PASS || last === undefined || last === PASS) return;
+    const [lx, ly] = base.xy(last), dist = p => { const [x, y] = base.xy(p); return Math.max(Math.abs(x - lx), Math.abs(y - ly)); };
+    if (dist(s.move) > 3) return;
+    const seen = new Set([s.move]), cands = [];
+    const best = s.top[0] ? s.top[0].visits : 0;
+    for (const c of s.top) if (c.move !== PASS && c.visits >= Math.max(2, best * 0.1) && !seen.has(c.move)) { seen.add(c.move); cands.push({ move: c.move, prior: c.prior }); }
+    const order = [];
+    for (let i = 0; i < root.slots.length; i++) if (root.slots[i] < AREA) order.push(i);
+    order.sort((a, b) => root.priors[b] - root.priors[a]);
+    for (const i of order.slice(0, tk.pool || 8)) { const m = slotToPoint(base, root.slots[i]); if (!seen.has(m)) { seen.add(m); cands.push({ move: m, prior: root.priors[i] }); } }
+    const away = cands.filter(c => c.prior >= 0.01 && dist(c.move) >= 5)
+      .sort((a, b) => Math.min(5, height(n, base, b.move)) - Math.min(5, height(n, base, a.move)) || b.prior - a.prior).slice(0, 3);
+    if (!away.length) return;
+    const evs = await evalMany(n, [moves.concat([s.move])].concat(away.map(c => moves.concat([c.move]))), komi, pdaFor);
+    const mine = ev => ev.loss / (ev.win + ev.loss); // children are evaluated from the opponent's side
+    const w0 = mine(evs[0]), l0 = -evs[0].lead;
+    for (let k = 0; k < away.length; k++) {
+      const ev = evs[k + 1];
+      if (mine(ev) >= w0 - (tk.margin || 0.04) && -ev.lead >= l0 - (tk.points || 1.5)) { s.move = away[k].move; s.winrate = mine(ev); s.tenuki = true; return; }
+    }
+  }
+
+  // Players from before the 3-3 invasion became common (Sai, Takemiya, Go Seigen) never take a 3-3 point in a corner where
+  // they have no stone yet, in the opening; the next move the search liked is played instead (a style rule, not a cost check)
+  function entry33(n, base, p) {
+    const [x, y] = base.xy(p), cx = x === 2 ? 0 : x === n - 3 ? 1 : -1, cy = y === 2 ? 0 : y === n - 3 ? 1 : -1;
+    if (cx < 0 || cy < 0) return false;
+    for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) if (base.color[base.pt(cx ? n - 1 - a : a, cy ? n - 1 - b : b)] === base.toPlay) return false;
+    return true;
+  }
+  function avoid33(n, base, root, s) {
+    if (s.move === PASS || n < 13 || !entry33(n, base, s.move)) return;
+    const alt = s.top.find(c => c.move !== PASS && c.visits > 0 && !entry33(n, base, c.move));
+    if (alt) { s.move = alt.move; s.winrate = alt.winrate; s.no33 = true; return; }
+    let bi = -1;
+    for (let i = 0; i < root.slots.length; i++) if (root.slots[i] < AREA && (bi < 0 || root.priors[i] > root.priors[bi])) {
+      const m = slotToPoint(base, root.slots[i]);
+      if (base.color[m] === E.EMPTY && base.isLegal(m, base.toPlay) && !entry33(n, base, m)) bi = i;
+    }
+    if (bi >= 0) { s.move = slotToPoint(base, root.slots[bi]); s.no33 = true; }
+  }
+
+  // first-line points (the edge of the board) are only played when the network sees them as needed
+  const EDGE_NEED = 0.15;
+  const onEdge = (n, i) => { const x = i % 19, y = (i / 19) | 0; return i < AREA && (x === 0 || y === 0 || x === n - 1 || y === n - 1); };
+  async function avoidEdge(n, moves, komi, base, root, s, pdaFor) {
+    if (s.move === PASS) return;
+    const [bx, by] = base.xy(s.move), bi = by * 19 + bx;
+    if (!onEdge(n, bi)) return;
+    let k = -1, alt = -1;
+    for (let i = 0; i < root.slots.length; i++) {
+      if (root.slots[i] === bi) k = i;
+      else if (root.slots[i] < AREA && !onEdge(n, root.slots[i]) && (alt < 0 || root.priors[i] > root.priors[alt])) alt = i;
+    }
+    if (k >= 0 && root.priors[k] >= EDGE_NEED) return;
+    if (alt < 0) return;
+    const other = slotToPoint(base, root.slots[alt]);
+    const [eb, eo] = await evalMany(n, [moves.concat([s.move]), moves.concat([other])], komi, pdaFor);
+    const mine = ev => ev.loss / (ev.win + ev.loss);
+    if (mine(eo) >= mine(eb) - 0.03) { s.move = other; s.winrate = mine(eo); }
+  }
+
+  // topN: how many of the searched moves to report (5 unless asked); each with its average score lead for the player to move
+  function summary(root, base, rootEv, topN) {
+    const list = [];
+    for (let i = 0; i < root.kids.length; i++) { const k = root.kids[i]; if (k && k.N > 0) list.push({ slot: root.slots[i], N: k.N, q: -k.W / k.N, prior: root.priors[i], lead: -k.L / k.N }); }
+    list.sort((a, b) => b.N - a.N);
+    if (!list.length) { let bi = 0; for (let i = 1; i < root.priors.length; i++) if (root.priors[i] > root.priors[bi]) bi = i; list.push({ slot: root.slots[bi], N: 0, q: rootEv.win - rootEv.loss, prior: root.priors[bi], lead: rootEv.lead }); }
+    const best = list[0];
+    return {
+      move: slotToPoint(base, best.slot), winrate: Math.max(0, Math.min(1, (best.q + 1) / 2)), visits: root.N - 1, lead: rootEv.lead,
+      top: list.slice(0, topN || 5).map(c => ({ move: slotToPoint(base, c.slot), visits: c.N, winrate: Math.max(0, Math.min(1, (c.q + 1) / 2)), prior: c.prior, lead: c.lead })),
+      own: rootEv.own, pla: rootEv.pla, rootWin: rootEv.win, searchLead: root.L / root.N
+    };
+  }
+
+  // blunder: chance of a careless move anywhere legal (never filling its own eye), like a real beginner
+  // local: answer within this many lines of the opponent's last move, unless the network sees nothing worth playing there
+  // noFloat: never a lone stone out in the centre (5th line or higher with no stone within two lines)
+  // keepTerritory: skip points the network already counts as solidly ours, unless it rates the move as needed there
+  // follow: like local, but always answers within this many lines of the opponent's last move, wherever it was
+  // soft: a timid player, who leans on his own stones instead of pressing against the opponent's
+  // wild: a brawler, who plays right up against the opponent's stones (attachments, hanes, cuts) whenever he can
+  function sampleByPolicy(n, moves, base, ev, temp, blunder, local, noFloat, keepTerritory, follow, soft, wild) {
+    const last = moves[moves.length - 1];
+    const edge = i => onEdge(n, i) && ev.policy[i] < EDGE_NEED;
+    // a point already settled for either side (inside a closed area) is a wasted move unless the network wants it;
+    // when only such points are left the game is closed, so pass and let it be counted
+    const settled = i => i < AREA && Math.abs(ev.own[i]) > 0.75 && ev.policy[i] < 0.1;
+    if (ev.policy[AREA] >= 0.5) return PASS;
+    const ownPoint = keepTerritory ? (i => i < AREA && ev.own[i] > 0.8 && ev.policy[i] < 0.1) : null;
+    let floating = null, fb = null;
+    if (noFloat || soft || wild) { fb = new Board(n); for (const m of moves) fb.play(m); }
+    if (noFloat) {
+      floating = i => {
+        const x = i % 19, y = (i / 19) | 0;
+        if (Math.min(x, y, n - 1 - x, n - 1 - y) < 4) return false;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const c = fb.color[fb.pt(x + dx, y + dy)]; if (c === E.BLACK || c === E.WHITE) return false;
+        }
+        return true;
+      };
+    }
+    let near = nearLast(moves, base, follow || local);
+    if (near && !follow) {
+      let mass = 0;
+      for (let i = 0; i < AREA; i++) if (near(i)) mass += ev.policy[i];
+      if (mass < 0.15) near = null;
+    }
+    if (blunder && last !== PASS && Math.random() < blunder) {
+      const b = new Board(n); for (const m of moves) b.play(m);
+      const me = b.toPlay, cands = [];
+      for (const q of b.pts) {
+        if (!b.isLegal(q, me)) continue;
+        { const [x, y] = b.xy(q), i = y * 19 + x; if (edge(i) || settled(i) || (near && !near(i)) || (floating && floating(i)) || (ownPoint && ownPoint(i))) continue; }
+        if (b.dirs.every(d => b.color[q + d] === me || b.color[q + d] === 3)) continue;
+        cands.push(q);
+      }
+      if (cands.length) return cands[(Math.random() * cands.length) | 0];
+    }
+    const p = softmaxMasked(ev.logits, ev.legal, temp);
+    p[AREA] *= 0.05; // weak levels rarely pass on their own
+    // drop the moves a rule rules out; returns false (leaving p as it was) when no board move would remain
+    const filter = (drop, keepPass) => {
+      const keep = Float32Array.from(p); let left = 0;
+      for (let i = 0; i < AREA; i++) if (p[i] && drop(i)) p[i] = 0; else left += p[i];
+      if (!(left > 0)) { p.set(keep); return false; }
+      if (!keepPass) p[AREA] = 0;
+      return true;
+    };
+    if (ownPoint && !filter(ownPoint, true)) return PASS; // only our own territory is left to play: pass instead of filling it
+    if (!filter(settled, true)) return PASS;
+    filter(edge, true);
+    if (floating) filter(floating, true);
+    if (near) filter(i => !near(i), false);
+    if (soft) {
+      // a move next to (or diagonal from) his own stones is played three times as often; one that only touches the
+      // opponent's stones (a hane, an attachment, a cut) a third as often, unless the network sees it as urgent
+      const me = fb.toPlay;
+      for (let i = 0; i < AREA; i++) {
+        if (!p[i] || ev.policy[i] >= 0.3) continue;
+        const q = fb.pt(i % 19, (i / 19) | 0);
+        let own = false, opp = false;
+        for (const d of fb.dirs) { const c = fb.color[q + d]; if (c === me) own = true; else if (c === E.BLACK || c === E.WHITE) opp = true; }
+        for (const d of fb.diag) if (fb.color[q + d] === me) own = true;
+        if (own) p[i] *= 3; else if (opp) p[i] *= 0.3;
+      }
+    }
+    if (wild) {
+      // a move touching the opponent's stones is played five times as often (eight when it also cuts two groups apart),
+      // a quiet move touching only his own stones a third as often; moves that put himself in atari get no bonus
+      const me = fb.toPlay;
+      for (let i = 0; i < AREA; i++) {
+        if (!p[i]) continue;
+        const q = fb.pt(i % 19, (i / 19) | 0), heads = new Set();
+        let own = false;
+        for (const d of fb.dirs) { const c = fb.color[q + d]; if (c === me) own = true; else if (c === E.BLACK || c === E.WHITE) heads.add(fb.head[q + d]); }
+        if (heads.size) {
+          const t = new Board(n); t.copyFrom(fb);
+          if (t.isLegal(q, me)) { t.play(q); if (t.color[q] === me && t.libs(t.head[q], 2) >= 2) p[i] *= heads.size >= 2 ? 8 : 5; }
+        } else if (own && ev.policy[i] < 0.3) p[i] *= 0.3;
+      }
+    }
+    let s = 0; for (let i = 0; i < p.length; i++) s += p[i];
+    let r = Math.random() * s;
+    for (let i = 0; i < p.length; i++) { r -= p[i]; if (r <= 0) return slotToPoint(base, i); }
+    return PASS;
+  }
+
+  // Teaching game: read as usual; when clearly ahead, give back points with the smallest natural concession,
+  // a move strong players would consider (never a first-line or own-territory filler), so the game stays close.
+  // Hikaru's lead right after its previous move, to tell how many points the player's reply gave away
+  let lastTeach = null;
+  async function teach(n, moves, komi, opts) {
+    const t0 = performance.now();
+    let s = await think(n, moves, komi, opts);
+    // a hard move: the player's reply cut Hikaru's lead by 2+ points, Hikaru is behind after the opening, or one of its groups
+    // is short of liberties (in atari, or three stones or more on two liberties: a cut or a capture may be coming). Read it again with the rest of opts.hardMs
+    // (a fight Hikaru misjudged at normal speed is what lets a player run away with the game)
+    const drop = lastTeach && lastTeach.len === moves.length - 1 ? lastTeach.lead - s.searchLead : 0;
+    const now = new Board(n); for (const m of moves) now.play(m);
+    const me = now.toPlay, short = now.pts.some(p => { if (now.color[p] !== me) return false; const h = now.head[p], l = now.libs(h, 3); return l <= 1 || (l === 2 && now.gsize[h] >= 3); });
+    // fell more than 3 points behind: full strength (every move read with the extra time, no concessions) until Hikaru
+    // leads again (the site owner)
+    const cont = lastTeach && lastTeach.len === moves.length - 1;
+    let full = (cont && lastTeach.full) || s.searchLead < -3;
+    const more = (opts.hardMs || 0) - (performance.now() - t0);
+    if (more > 2000 && (drop >= 2 || short || full) && !(opts.shouldStop && opts.shouldStop()))
+      s = await think(n, moves, komi, Object.assign({}, opts, { timeMs: more, earlyStop: false, visits: (opts.visits || 2500) * 3 }));
+    // the player passed in the late game: they consider it finished, so end it and count
+    if (moves.length > 100 && moves[moves.length - 1] === PASS) { s.move = PASS; return s; }
+    if (s.move === PASS || s.top.length < 2) return s;
+    // Hikaru keeps a small cushion (3 points) instead of steering to an exact tie, so one good player move doesn't put it behind
+    const base = new Board(n), target = opts.target || 3;
+    const natural = c => {
+      // opening: only standard joseki-level moves; later any move the network gives at least 0.5%
+      if (c.move === PASS || c.prior < (moves.length < 40 ? 0.08 : 0.005)) return false;
+      const [x, y] = base.xy(c.move), i = y * 19 + x;
+      return !(onEdge(n, i) && c.prior < EDGE_NEED) && !(s.own[i] > 0.8 && c.prior < 0.1);
+    };
+    // candidates: the searched best plus the network's 24 favourite moves that pass the filter above
+    const ev0 = await evaluate(n, moves, komi), cands = [s.top[0]];
+    const order = []; for (let i = 0; i < AREA; i++) if (ev0.policy[i] >= 0.005) order.push(i);
+    order.sort((a, b) => ev0.policy[b] - ev0.policy[a]);
+    for (const i of order.slice(0, 24)) { const c = { move: slotToPoint(base, i), prior: ev0.policy[i] }; if (c.move !== cands[0].move && natural(c)) cands.push(c); }
+    const evs = await evalMany(n, cands.map(c => moves.concat([c.move])), komi);
+    cands.forEach((c, i) => { c.leadAfter = -evs[i].lead; });
+    // ahead: steer the score back towards even with natural moves, so the player keeps a real game to be measured in
+    let pick = cands[0];
+    // close or behind: no concessions, play the move the search read best (a one-look pick for points can walk into a cut
+    // or a capture)
+    // points given back only as far as the player's last move just lost them: against a player who has not made a
+    // mistake Hikaru plays its best (the site owner: never go soft on a player who is playing well)
+    const gain = lastTeach && lastTeach.len === moves.length - 1 ? pick.leadAfter - lastTeach.lead : 0;
+    if (full && pick.leadAfter > 0) full = false;
+    const done = () => { lastTeach = { len: moves.length + 1, lead: pick.leadAfter, full }; s.teach = cands.map(c => ({ move: c.move, lead: c.leadAfter })); return s; };
+    if (full || pick.leadAfter < target + 1) return done();
+    const ahead = pick.leadAfter - target, over = pick.leadAfter - 10, ease = over > 0;
+    // more than 10 points ahead Hikaru eases off whether or not the player's last move erred (the site owner: give a lot
+    // back past +10, but with sensible moves). Against a player shown over many moves to be weak it gives back up to 10
+    // points a move, half the lead over 10; against one not yet known to be weak only up to 3, a third of it, so a
+    // strong player is never underestimated. Under +10 only what the player's last mistake gave goes back (at most 4).
+    if (ahead > 1 && (gain >= 1.5 || ease)) {
+      // never by giving up stones: a concession that leaves any of Hikaru's groups in atari is not one (the site owner:
+      // Hikaru must never let itself be captured)
+      const cap = !ease ? 4 : opts.weak ? Math.max(5, Math.min(10, over / 2)) : 3;
+      const want = Math.min(cap, ahead, !ease ? gain : Math.max(gain, opts.weak ? over : over / 3));
+      // (stones already short of liberties after Hikaru's best move, such as a dead stone left behind, don't block every concession)
+      const inAtari = m => {
+        const b = new Board(n); b.copyFrom(now); b.play(m);
+        let k = 0; for (const p of b.pts) if (b.color[p] === me && b.libs(b.head[p], 2) < 2) k++;
+        return k;
+      };
+      const atari0 = inAtari(cands[0].move), safe = c => inAtari(c.move) <= atari0;
+      const ok = cands.filter((c, i) => i > 0 && c.leadAfter >= target && cands[0].leadAfter - c.leadAfter <= want + 0.5 && safe(c))
+        .sort((a, b) => a.leadAfter - b.leadAfter);
+      if (ok.length) {
+        // the network's first look can miss a tactic (a group left in atari, a cut): check the player's likeliest replies
+        // to each concession and keep it only if it still costs about what was meant, otherwise try a smaller one
+        const worst = async c => {
+          const after = moves.concat([c.move]), ev = await evaluate(n, after, komi), rs = [];
+          for (let i = 0; i < AREA; i++) if (ev.policy[i] >= 0.02) rs.push(i);
+          rs.sort((a, b) => ev.policy[b] - ev.policy[a]);
+          if (!rs.length) return c.leadAfter;
+          const evs = await evalMany(n, rs.slice(0, 4).map(i => after.concat([slotToPoint(base, i)])), komi);
+          return Math.min(...evs.map(e => e.lead));
+        };
+        const w0 = await worst(cands[0]);
+        for (const c of ok.slice(0, ease ? 8 : 3)) {
+          const wc = await worst(c);
+          if (w0 - wc <= want + 1.5 && wc >= target - 1) { pick = c; break; }
+        }
+      }
+    }
+    s.move = pick.move;
+    return done();
+  }
+  // Grade a move: points it gives up against the best move found by a search of the position before it.
+  // Grade a move by the points it gives up: the positions after the best move and after the played move
+  // each get the same search, and their averaged score leads are compared.
+  async function grade(n, moves, played, komi, opts) { return gradeWith(n, moves, played, komi, await think(n, moves, komi, opts), opts); }
+  // same, reusing a search already made of that position (the examiner reads while the player thinks)
+  // opts.bestChild: a search already made of the position after the best move
+  async function gradeWith(n, moves, played, komi, s, opts) {
+    if (played === s.move) return { loss: 0, best: s.move, same: true };
+    const cv = { visits: (opts && opts.childVisits) || 100, timeMs: (opts && opts.childMs) || 4000, batch: 8 };
+    const a = (opts && opts.bestChild) || await think(n, moves.concat([s.move]), komi, cv), b = await think(n, moves.concat([played]), komi, cv);
+    return { loss: Math.max(0, b.searchLead - a.searchLead), best: s.move, same: false }; // both from the opponent's view
+  }
+  const gradeOf = g => g.same || g.loss <= 0.5 ? "best" : g.loss <= 2 ? "good" : g.loss <= 5 ? "normal" : "bad";
+
+  return { evaluate, evalMany, findDead, think, teach, grade, gradeWith, gradeOf, clearCache: () => cache.clear(), net };
+}
+
+</script>
+<script>
+// Doom Jr. magic mode (draft page magic.html, owner 2026-12-05): a 1-dan opponent who may cast one of three spells
+// before his move each turn: (1) move one of his own stones to any empty point, (2) flip the colour of any stone,
+// (3) put a green rune on one of his own stones, after which it can never be captured (or flipped). Every spell shows a
+// green magic effect on the board where it was cast. The player may use the same spells (checkbox on the setup card).
+// The game keeps its own position (MB below, rune rules); the KataGo network only reads positions as move lists, so
+// each position is rebuilt as a list of placements with passes in between (toSeq).
+(() => {
+  "use strict";
+  const E = GoEngine(null), F = GoFeatures(E);
+  const { Board, PASS, EMPTY, BLACK, WHITE } = E;
+  const KOMI = 6.5, MODEL = "b10";
+  const MAIN_MS = 30 * 60e3, BYO_MS = 30e3, BYO_N = 3;           // owner's rule: 30 min + byoyomi 30 s x 3 in every mode
+  const CD = { 1: 6, 2: 10, 3: 8 };                               // turns before a spell can be cast again
+  const SP_NAME = { 1: "ย้ายหมาก", 2: "เปลี่ยนสี", 3: "อักษรรูน" };
+  const DOOM_GAP = 3;                                             // Doom Jr. casts at most once in this many of his turns
+  const DOOM_FROM = 14;                                           // and not before this move number (nothing to work on yet)
+  const $ = id => document.getElementById(id);
+  const RUNES = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ";
+
+  // ---------- position with rune rules ----------
+  class MB {
+    constructor(n) { this.n = n; this.c = new Uint8Array(n * n); this.rune = new Uint8Array(n * n); this.caps = [0, 0, 0]; this.ko = -1; this.toPlay = BLACK; this.passes = 0; this.last = -1; this.moveNo = 0; }
+    clone() { const m = new MB(this.n); m.c.set(this.c); m.rune.set(this.rune); m.caps = this.caps.slice(); m.ko = this.ko; m.toPlay = this.toPlay; m.passes = this.passes; m.last = this.last; m.moveNo = this.moveNo; return m; }
+    nb(i) { const n = this.n, x = i % n, y = (i / n) | 0, o = []; if (x > 0) o.push(i - 1); if (x < n - 1) o.push(i + 1); if (y > 0) o.push(i - n); if (y < n - 1) o.push(i + n); return o; }
+    group(i) {
+      const col = this.c[i], st = [i], seen = new Set([i]), libs = new Set();
+      for (let k = 0; k < st.length; k++) for (const q of this.nb(st[k])) {
+        if (this.c[q] === EMPTY) libs.add(q); else if (this.c[q] === col && !seen.has(q)) { seen.add(q); st.push(q); }
+      }
+      return { stones: st, libs };
+    }
+    // groups of colour col next to the points in `near` with no liberty lose their stones, except rune stones
+    capture(col, near, by) {
+      const removed = [], done = new Set();
+      for (const p of near) for (const q of this.nb(p).concat([p])) {
+        if (this.c[q] !== col || done.has(q)) continue;
+        const g = this.group(q); g.stones.forEach(s => done.add(s));
+        if (g.libs.size) continue;
+        for (const s of g.stones) if (!this.rune[s]) { this.c[s] = EMPTY; removed.push(s); }
+      }
+      this.caps[by] += removed.length;
+      return removed;
+    }
+    legal(i, col) { if (i === PASS) return true; if (this.c[i] !== EMPTY || i === this.ko) return false; const t = this.clone(); return t.play(i, col, true) !== null; }
+    // returns the captured points, or null when illegal (suicide or ko)
+    play(i, col, test) {
+      if (i === PASS) { this.passes++; this.toPlay = 3 - col; this.last = -1; this.ko = -1; this.moveNo++; return []; }
+      if (this.c[i] !== EMPTY || i === this.ko) return null;
+      this.c[i] = col;
+      const removed = this.capture(3 - col, [i], col);
+      const g = this.group(i);
+      if (!g.libs.size && !removed.length) { this.c[i] = EMPTY; return null; }
+      this.ko = removed.length === 1 && g.stones.length === 1 && g.libs.size === 1 ? removed[0] : -1;
+      this.toPlay = 3 - col; this.passes = 0; this.last = i; this.moveNo++;
+      return removed;
+    }
+    // ---- spells (cast before the move; the side to move stays the same) ----
+    spellMove(from, to, col) {
+      if (this.c[from] !== col || this.c[to] !== EMPTY) return null;
+      const r = this.rune[from];
+      this.c[from] = EMPTY; this.rune[from] = 0; this.c[to] = col; this.rune[to] = r;
+      const removed = this.capture(3 - col, [to], col);
+      if (!this.group(to).libs.size && !removed.length && !r) { this.c[to] = EMPTY; this.rune[to] = 0; this.c[from] = col; this.rune[from] = r; return null; }
+      this.ko = -1;
+      return removed;
+    }
+    spellFlip(i, caster) {
+      if (this.c[i] === EMPTY || this.rune[i]) return null;
+      const nc = 3 - this.c[i], old = this.c[i];
+      this.c[i] = nc;
+      const removed = this.capture(old, [i], nc);
+      if (!this.group(i).libs.size && !removed.length) { this.c[i] = old; return null; }
+      this.ko = -1;
+      return removed;
+    }
+    spellRune(i, col) { if (this.c[i] !== col || this.rune[i]) return null; this.rune[i] = 1; return []; }
+  }
+
+  // ---------- the position as a move list for the network ----------
+  // stones go down one at a time (passes keep the colours alternating) in an order where no placement captures or is
+  // suicide; the opponent's last stone goes last so the network sees it as the last move
+  function toSeq(mb, toPlay) {
+    const n = mb.n, eb = new Board(n), pt = i => eb.pt(i % n, (i / n) | 0);
+    const left = { [BLACK]: [], [WHITE]: [] };
+    for (let i = 0; i < n * n; i++) if (mb.c[i]) left[mb.c[i]].push(i);
+    if (mb.last >= 0 && mb.c[mb.last]) { const L = left[mb.c[mb.last]]; L.splice(L.indexOf(mb.last), 1); L.push(mb.last); }
+    const build = first => {
+      const b = new Board(n), seq = [], rem = { [BLACK]: left[BLACK].slice(), [WHITE]: left[WHITE].slice() };
+      if (first === WHITE) { b.play(PASS); seq.push(PASS); }
+      let idle = 0;
+      while ((rem[BLACK].length || rem[WHITE].length) && idle < 3) {
+        const c = b.toPlay, L = rem[c];
+        let k = -1;
+        for (let j = 0; j < L.length; j++) { const p = pt(L[j]); if (b.isLegal(p, c) && !b.captures(p, c)) { k = j; break; } }
+        if (k >= 0) { b.play(pt(L[k])); seq.push(pt(L[k])); L.splice(k, 1); idle = 0; } else { b.play(PASS); seq.push(PASS); idle++; }
+      }
+      return { b, seq };
+    };
+    let r = build(BLACK);
+    if (r.b.toPlay !== toPlay) { const r2 = build(WHITE); if (r2.b.toPlay === toPlay) r = r2; }
+    if (r.b.toPlay !== toPlay) { r.b.play(PASS); r.seq.push(PASS); }
+    return r;
+  }
+  const toIdx = (b, p) => { const [x, y] = b.xy(p); return y * b.n + x; };
+
+  // ---------- network ----------
+  let AI = null, ready = false;
+  async function initEngine() {
+    try {
+      let backend = "cpu";
+      try { if (await tf.setBackend("webgl")) backend = "webgl"; } catch (e) {}
+      if (backend !== "webgl") await tf.setBackend("cpu");
+      await tf.ready();
+      const [meta, buf] = await Promise.all([fetch(MODEL + ".json").then(r => r.json()), fetch(MODEL + ".bin").then(r => r.arrayBuffer())]);
+      const build = () => { AI = GoNNAI(E, F, GoTFNet(tf).build(meta, buf)); };
+      build();
+      const sane = async () => {
+        let ev; try { ev = (await AI.evalMany(19, [[new Board(19).pt(3, 3)]], KOMI))[0]; } catch (e) { return false; }
+        let bi = 0; for (let i = 1; i < 361; i++) if (ev.policy[i] > ev.policy[bi]) bi = i;
+        return [72, 300, 288].includes(bi);
+      };
+      if (!(await sane())) {
+        let ok = false;
+        try { if (tf.wasm) { tf.wasm.setWasmPaths(new URL("./", location.href).href); if (await tf.setBackend("wasm")) { await tf.ready(); build(); ok = await sane(); backend = "wasm"; } } } catch (e) {}
+        if (!ok) { await tf.setBackend("cpu"); await tf.ready(); build(); backend = "cpu"; }
+      }
+      ready = true;
+      $("engine").textContent = `สมอง AI พร้อม (${backend === "webgl" ? "การ์ดจอ" : backend === "wasm" ? "WebAssembly" : "CPU"})`;
+      $("start").disabled = false;
+    } catch (e) { console.error(e); $("engine").textContent = "โหลดสมอง AI ไม่สำเร็จ: " + e.message; }
+  }
+
+  // ---------- game state ----------
+  let n = 19, mb = null, human = BLACK, ai = WHITE, meMagic = true, over = null, busy = false, gen = 0;
+  let cd = null, doomLast = -99, spellUsed = false, sel = null, pick = null, hover = -1, preview = -1, winB = 0.5;
+  let clocks = null, tickAt = 0, scoreMarks = null;
+  const settings = { size: 19, color: BLACK };
+
+  function freshClock() { return { main: MAIN_MS, per: BYO_N, byo: BYO_MS }; }
+  function newGame() {
+    gen++; n = settings.size; mb = new MB(n);
+    human = settings.color || (Math.random() < 0.5 ? BLACK : WHITE); ai = 3 - human;
+    meMagic = $("meMagic").checked;
+    cd = { [BLACK]: { 1: 0, 2: 0, 3: 0 }, [WHITE]: { 1: 0, 2: 0, 3: 0 } };
+    doomLast = -99; spellUsed = false; sel = null; pick = null; over = null; busy = false; fx.length = 0; scoreMarks = null; winB = 0.5;
+    clocks = { [BLACK]: freshClock(), [WHITE]: freshClock() }; tickAt = performance.now();
+    $("log").innerHTML = ""; $("result").style.display = "none";
+    $("mySpells").style.display = meMagic ? "" : "none";
+    $("dotAI").style.background = ai === BLACK ? "#111" : "#f4f4f4"; $("dotMe").style.background = human === BLACK ? "#111" : "#f4f4f4";
+    document.body.classList.add("playing"); scrollTo(0, 0);
+    resize(); say(pickLine("hello")); render();
+    if (mb.toPlay === ai) aiTurn();
+  }
+
+  // ---------- talk ----------
+  const LINES = {
+    hello: ["กระดานนี้… จะเป็นของข้า|มาเถอะ ข้าจะให้เจ้าเห็นเวทมนต์ที่แท้จริง|หมากล้อมธรรมดามันน่าเบื่อ มาเล่นแบบของข้า"],
+    s1: ["หมากของข้าเดินได้ทุกที่ที่ข้าต้องการ|หายตัว… แล้วปรากฏตรงนี้|ตำแหน่งนี้ดีกว่า ย้ายซะ"],
+    s2: ["หมากเม็ดนี้… ตอนนี้เป็นของข้าแล้ว|สีของเจ้า? ไม่มีอีกต่อไป|เปลี่ยนข้างซะ!"],
+    s3: ["รูนสีเขียวจะปกป้องเจ้า|เม็ดนี้ไม่มีวันตาย|อักษรโบราณ จงผนึก!"],
+    meS: ["หึ… เจ้าก็ใช้เวทเป็นเหมือนกันรึ|เวทของเจ้ายังอ่อนนัก|น่าสนใจ… แต่ยังไม่พอ"],
+    caught: ["เจ้ากล้ากินหมากของข้า?|แค่นั้นเองหรือ"],
+    capture: ["หายไปซะ|ไร้ค่า"],
+    ahead: ["เวทมนต์ชนะทุกสิ่ง"], behind: ["ยัง… ข้ายังไม่ได้ใช้พลังทั้งหมด"],
+    win: ["เวทมนต์ของข้าไร้เทียมทาน|กลับไปฝึกมาใหม่เถอะ"], lose: ["เป็นไปไม่ได้… เจ้าชนะเวทมนต์ของข้า?|ครั้งหน้า ข้าจะไม่ออมมืออีก"],
+    pass: ["ข้าผ่าน ไม่มีอะไรเหลือให้ทำแล้ว"]
+  };
+  const pickLine = k => { const a = LINES[k][0].split("|"); return a[(Math.random() * a.length) | 0]; };
+  const say = t => { $("sayT").textContent = t; };
+  const log = (t, g) => { const d = document.createElement("div"); d.textContent = t; if (g) d.className = "g"; $("log").prepend(d); };
+  const coord = i => { const x = i % n, y = (i / n) | 0; return "ABCDEFGHJKLMNOPQRST"[x] + (n - y); };
+
+  // ---------- effects ----------
+  const fx = [];
+  function addFx(f) { f.t0 = performance.now(); fx.push(f); kick(); }
+  let raf = 0;
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame() { raf = 0; render(); if (fx.length || hasRunes()) raf = requestAnimationFrame(frame); }
+  const hasRunes = () => mb && mb.rune.some(v => v);
+  let zap = null;
+  function magicSound() {
+    try {
+      zap = zap || new (window.AudioContext || window.webkitAudioContext)();
+      const t = zap.currentTime, o = zap.createOscillator(), g = zap.createGain(), o2 = zap.createOscillator();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.5);
+      o2.type = "sine"; o2.frequency.setValueAtTime(660, t); o2.frequency.exponentialRampToValueAtTime(1320, t + 0.6);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      o.connect(g); o2.connect(g); g.connect(zap.destination); o.start(t); o2.start(t); o.stop(t + 0.9); o2.stop(t + 0.9);
+    } catch (e) {}
+  }
+
+  // ---------- spells ----------
+  // returns true when cast; animates and logs
+  function cast(spell, col, a, b) {
+    let removed;
+    if (spell === 1) removed = mb.spellMove(a, b, col);
+    else if (spell === 2) removed = mb.spellFlip(a, col);
+    else removed = mb.spellRune(a, col);
+    if (removed === null) return false;
+    cd[col][spell] = CD[spell];
+    const who = col === ai ? "Doom Jr." : "คุณ";
+    if (spell === 1) { addFx({ kind: "beam", a, b }); addFx({ kind: "circle", p: b, big: true }); log(`✦ ${who} ใช้เวทย้ายหมาก ${coord(a)} → ${coord(b)}${removed.length ? ` กิน ${removed.length} เม็ด` : ""}`, 1); }
+    if (spell === 2) { addFx({ kind: "circle", p: a, big: true }); addFx({ kind: "flip", p: a }); log(`✦ ${who} ใช้เวทเปลี่ยนสีหมาก ${coord(a)}${removed.length ? ` กิน ${removed.length} เม็ด` : ""}`, 1); }
+    if (spell === 3) { addFx({ kind: "circle", p: a, big: true }); addFx({ kind: "runeIn", p: a }); log(`✦ ${who} ใช้เวทอักษรรูนที่ ${coord(a)}`, 1); }
+    for (const r of removed) addFx({ kind: "burst", p: r });
+    magicSound();
+    return true;
+  }
+  function tickCooldowns(col) { for (const s of [1, 2, 3]) if (cd[col][s] > 0) cd[col][s]--; }
+  function canCast(col, s) {
+    if (cd[col][s] > 0) return false;
+    for (let i = 0; i < n * n; i++) {
+      if (s === 1 && mb.c[i] === col) return true;
+      if (s === 2 && mb.c[i] && !mb.rune[i]) return true;
+      if (s === 3 && mb.c[i] === col && !mb.rune[i]) return true;
+    }
+    return false;
+  }
+
+  // ---------- Doom Jr.'s turn ----------
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function evalPos(list) {
+    const seqs = list.map(m => toSeq(m, ai).seq);
+    const evs = [];
+    for (let i = 0; i < seqs.length; i += 16) evs.push(...await AI.evalMany(n, seqs.slice(i, i + 16), KOMI));
+    return evs.map(ev => (ev.pla === ai ? ev.win - ev.loss : ev.loss - ev.win));
+  }
+  // picks a spell worth casting now, or null
+  async function doomSpell() {
+    if (mb.moveNo < DOOM_FROM || mb.moveNo - doomLast < DOOM_GAP * 2) return null;
+    const root = toSeq(mb, ai), ev = await AI.evaluate(n, root.seq, KOMI);
+    const v0 = ev.win - ev.loss, own = i => { const v = ev.own[((i / n) | 0) * 19 + (i % n)]; return ev.pla === ai ? v : -v; };
+    const cands = [];
+    // 2: flip an opponent stone, best near Doom's stones in contested areas
+    if (cd[ai][2] === 0) {
+      const opts = [];
+      for (let i = 0; i < n * n; i++) {
+        if (mb.c[i] !== human || mb.rune[i]) continue;
+        let near = 0; for (const q of mb.nb(i)) if (mb.c[q] === ai) near++;
+        opts.push({ i, k: near * 2 + (1 - Math.abs(own(i))) + Math.random() * 0.3 });
+      }
+      opts.sort((a, b) => b.k - a.k);
+      for (const o of opts.slice(0, 24)) { const m = mb.clone(); if (m.spellFlip(o.i, ai) !== null) cands.push({ s: 2, a: o.i, m }); }
+    }
+    // 1: move a dead or useless own stone onto one of the network's favourite points
+    if (cd[ai][1] === 0) {
+      const src = [];
+      for (let i = 0; i < n * n; i++) if (mb.c[i] === ai) src.push({ i, k: own(i) });
+      src.sort((a, b) => a.k - b.k);
+      const dst = [];
+      for (let i = 0; i < n * n; i++) if (mb.c[i] === EMPTY) dst.push({ i, k: ev.policy[((i / n) | 0) * 19 + (i % n)] });
+      dst.sort((a, b) => b.k - a.k);
+      for (const s of src.slice(0, 4)) for (const d of dst.slice(0, 6)) { const m = mb.clone(); if (m.spellMove(s.i, d.i, ai) !== null) cands.push({ s: 1, a: s.i, b: d.i, m }); }
+    }
+    let best = null;
+    if (cands.length) {
+      const vals = await evalPos(cands.map(c => c.m));
+      // what the opponent could do after it: the value at Doom's move is what counts, so it stays from Doom's view
+      cands.forEach((c, k) => { c.gain = vals[k] - v0; if (!best || c.gain > best.gain) best = c; });
+    }
+    // 3: a rune on a big group of Doom's that is about to be captured (the network can't see runes, so a rule decides)
+    if (cd[ai][3] === 0) {
+      let bestG = null;
+      const seen = new Set();
+      for (let i = 0; i < n * n; i++) {
+        if (mb.c[i] !== ai || seen.has(i)) continue;
+        const g = mb.group(i); g.stones.forEach(s => seen.add(s));
+        if (g.stones.some(s => mb.rune[s]) || g.stones.length < 3 || g.libs.size > 2) continue;
+        const sc = g.stones.length * (g.libs.size === 1 ? 2 : 1);
+        if (!bestG || sc > bestG.sc) bestG = { g, sc };
+      }
+      if (bestG) {
+        // the stone with the most neighbours holds the shape together
+        let st = bestG.g.stones[0], k = -1;
+        for (const s of bestG.g.stones) { const c = mb.nb(s).filter(q => mb.c[q] === ai).length; if (c > k) { k = c; st = s; } }
+        const gain = 0.05 * Math.min(bestG.sc, 12);
+        if (!best || gain > best.gain) best = { s: 3, a: st, gain };
+      }
+    }
+    return best && best.gain > 0.12 ? best : null;
+  }
+  async function aiTurn() {
+    if (over || busy) return;
+    busy = true; const my = gen;
+    renderSide();
+    try {
+      await sleep(250);
+      const sp = await doomSpell();
+      if (my !== gen) return;
+      if (sp) {
+        say(pickLine("s" + sp.s));
+        await sleep(500);
+        if (my !== gen) return;
+        cast(sp.s, ai, sp.a, sp.b);
+        doomLast = mb.moveNo;
+        renderSide();
+        await sleep(1500);
+        if (my !== gen) return;
+      }
+      const { seq, b } = toSeq(mb, ai);
+      const s = await AI.think(n, seq, KOMI, { visits: 1, temperature: 0.45, local: 3, keepTerritory: true });
+      if (my !== gen) return;
+      const ev = await AI.evaluate(n, seq, KOMI);
+      const wAI = ev.pla === ai ? ev.win / (ev.win + ev.loss) : ev.loss / (ev.win + ev.loss);
+      winB = ai === BLACK ? wAI : 1 - wAI;
+      let mv = s.move === PASS ? PASS : toIdx(b, s.move);
+      if (mv !== PASS && !mb.legal(mv, ai)) {
+        // the rune rules can make the network's move illegal here: the next best legal one
+        const order = [];
+        for (let i = 0; i < n * n; i++) order.push({ i, p: ev.policy[((i / n) | 0) * 19 + (i % n)] });
+        order.sort((a, c) => c.p - a.p);
+        mv = PASS; for (const o of order.slice(0, 30)) if (mb.legal(o.i, ai)) { mv = o.i; break; }
+      }
+      if (mb.moveNo > n * n * 0.6 && wAI < 0.03) { busy = false; finish(human, "Doom Jr. ยอมแพ้"); say(pickLine("lose")); return; }
+      busy = false;
+      doMove(mv, ai);
+    } catch (e) { console.error(e); busy = false; say("(เกิดข้อผิดพลาด: " + e.message + ")"); }
+  }
+
+  function doMove(i, col) {
+    const capsBefore = mb.caps[col];
+    const r = mb.play(i, col);
+    if (r === null) return false;
+    tickCooldowns(col); spellUsed = false; sel = null; pick = null; preview = -1;
+    clockMoved(col);
+    if (i === PASS) { log(`${col === ai ? "Doom Jr." : "คุณ"} ผ่าน`); if (col === ai) say(pickLine("pass")); }
+    else {
+      clack();
+      const took = mb.caps[col] - capsBefore;
+      if (took) { r.forEach(p => addFx({ kind: "burst", p, plain: true })); if (col === ai) say(pickLine("capture")); else say(pickLine("caught")); }
+    }
+    if (mb.passes >= 2) { startScoring(); return true; }
+    render();
+    if (mb.toPlay === ai) aiTurn();
+    return true;
+  }
+
+  // ---------- end of game ----------
+  async function startScoring() {
+    busy = true; render();
+    const my = gen;
+    const { b, seq } = toSeq(mb, mb.toPlay);
+    b.caps[BLACK] = mb.caps[BLACK]; b.caps[WHITE] = mb.caps[WHITE];
+    let dead = new Set();
+    try { dead = await AI.findDead(b, seq, KOMI); } catch (e) { console.error(e); }
+    if (my !== gen) return;
+    for (const p of [...dead]) if (mb.rune[toIdx(b, p)]) dead.delete(p); // a rune stone never dies
+    const r = E.countScore(b, dead, "japanese", KOMI, dead.own);
+    scoreMarks = { dead: new Set([...dead].map(p => toIdx(b, p))), terr: new Map([...r.terr].map(([p, o]) => [toIdx(b, p), o])) };
+    const lead = r.b - (r.w + KOMI);
+    const line = `ดำ พื้นที่ ${r.terrB} + เชลย ${r.capB} = ${r.b} · ขาว พื้นที่ ${r.terrW} + เชลย ${r.capW} + โคมิ ${KOMI} = ${r.w + KOMI}`;
+    busy = false;
+    finish(lead > 0 ? BLACK : WHITE, `${lead > 0 ? "ดำ" : "ขาว"}ชนะ ${Math.abs(lead)} แต้ม`, line);
+  }
+  function finish(winner, why, line) {
+    over = { winner }; busy = false;
+    $("resT").textContent = winner === human ? "VICTORY" : "DEFEAT";
+    $("resL").textContent = why; $("resN").textContent = line || "";
+    $("result").style.display = "block";
+    say(pickLine(winner === ai ? "win" : "lose"));
+    render();
+  }
+
+  // ---------- clocks ----------
+  function clockMoved(col) { const c = clocks[col]; if (c.main <= 0) c.byo = BYO_MS; }
+  function tick() {
+    const t = performance.now(), dt = t - tickAt; tickAt = t;
+    if (mb && !over && !busy_scoring()) {
+      const c = clocks[mb.toPlay];
+      if (c.main > 0) c.main -= dt; else { c.byo -= dt; if (c.byo <= 0) { c.per--; c.byo = BYO_MS; if (c.per <= 0) { finish(3 - mb.toPlay, `${mb.toPlay === human ? "คุณ" : "Doom Jr."}หมดเวลา`); } } }
+      renderClocks();
+    }
+  }
+  const busy_scoring = () => false;
+  const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${(s / 60) | 0}:${String(s % 60).padStart(2, "0")}`; };
+  function renderClocks() {
+    for (const [col, id] of [[ai, "clkAI"], [human, "clkMe"]]) {
+      const c = clocks[col], el = $(id);
+      if (c.main > 0) { el.textContent = fmt(c.main); el.classList.remove("byo"); } else { el.textContent = `${Math.ceil(c.byo / 1000)} (${c.per})`; el.classList.add("byo"); }
+    }
+  }
+
+  // ---------- drawing ----------
+  const cv = $("cv"), g = cv.getContext("2d");
+  let S = 600, cell = 30, pad = 30;
+  function resize() {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    S = Math.max(200, r.width); cv.width = S * dpr; cv.height = S * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pad = S / (n + 1); cell = (S - 2 * pad) / (n - 1);
+    render();
+  }
+  const P = i => [pad + (i % n) * cell, pad + ((i / n) | 0) * cell];
+  function stone(x, y, col, a) {
+    g.save(); g.globalAlpha = a == null ? 1 : a;
+    const r = cell * 0.47, gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    if (col === BLACK) { gr.addColorStop(0, "#555"); gr.addColorStop(1, "#0a0a0a"); } else { gr.addColorStop(0, "#fff"); gr.addColorStop(1, "#cfcfcf"); }
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.restore();
+  }
+  function drawBoard(t) {
+    g.fillStyle = "#c79a55"; g.fillRect(0, 0, S, S);
+    const wood = g.createLinearGradient(0, 0, S, S); wood.addColorStop(0, "#d6aa62"); wood.addColorStop(1, "#b9883f");
+    g.fillStyle = wood; g.fillRect(0, 0, S, S);
+    g.strokeStyle = "#3b2a12"; g.lineWidth = 1;
+    for (let k = 0; k < n; k++) {
+      g.beginPath(); g.moveTo(pad, pad + k * cell); g.lineTo(pad + (n - 1) * cell, pad + k * cell); g.stroke();
+      g.beginPath(); g.moveTo(pad + k * cell, pad); g.lineTo(pad + k * cell, pad + (n - 1) * cell); g.stroke();
+    }
+    const hs = n === 19 ? [3, 9, 15] : n === 13 ? [3, 6, 9] : [2, 4, 6];
+    g.fillStyle = "#3b2a12";
+    for (const a of hs) for (const b of hs) { if (n === 9 && (a === 4) !== (b === 4)) continue; g.beginPath(); g.arc(pad + a * cell, pad + b * cell, Math.max(2, cell * 0.1), 0, 7); g.fill(); }
+    g.font = `${Math.max(9, cell * 0.36)}px sans-serif`; g.fillStyle = "#4a3415"; g.textAlign = "center"; g.textBaseline = "middle";
+    for (let k = 0; k < n; k++) { g.fillText("ABCDEFGHJKLMNOPQRST"[k], pad + k * cell, pad * 0.4); g.fillText(String(n - k), pad * 0.4, pad + k * cell); }
+  }
+  function drawRune(x, y, t, idx) {
+    const r = cell * 0.47, pulse = 0.6 + 0.4 * Math.sin(t / 300 + idx);
+    g.save();
+    g.shadowColor = "#39ff7a"; g.shadowBlur = 10 + 10 * pulse;
+    g.strokeStyle = `rgba(57,255,122,${0.6 + 0.4 * pulse})`; g.lineWidth = Math.max(1.5, cell * 0.07);
+    g.beginPath(); g.arc(x, y, r * 1.02, 0, 7); g.stroke();
+    g.fillStyle = `rgba(120,255,150,${0.75 + 0.25 * pulse})`;
+    g.font = `bold ${cell * 0.55}px serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(RUNES[idx % RUNES.length], x, y + 1);
+    g.restore();
+  }
+  function drawFx(t) {
+    for (let k = fx.length - 1; k >= 0; k--) {
+      const f = fx[k], age = t - f.t0, life = f.kind === "beam" ? 1100 : f.kind === "burst" ? 700 : 1700;
+      if (age > life) { fx.splice(k, 1); continue; }
+      const u = age / life;
+      g.save(); g.globalCompositeOperation = "lighter";
+      if (f.kind === "circle") {
+        const [x, y] = P(f.p), R = cell * (f.big ? 2.2 : 1.4) * Math.min(1, u * 3), a = u < 0.75 ? 1 : (1 - u) * 4;
+        g.translate(x, y);
+        // glow
+        const gl = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.4); gl.addColorStop(0, `rgba(80,255,130,${0.55 * a})`); gl.addColorStop(1, "rgba(0,255,80,0)");
+        g.fillStyle = gl; g.beginPath(); g.arc(0, 0, R * 1.4, 0, 7); g.fill();
+        g.shadowColor = "#39ff7a"; g.shadowBlur = 16;
+        g.strokeStyle = `rgba(110,255,150,${a})`; g.lineWidth = 2;
+        g.rotate(age / 400);
+        g.beginPath(); g.arc(0, 0, R, 0, 7); g.stroke();
+        g.beginPath(); g.arc(0, 0, R * 0.72, 0, 7); g.stroke();
+        // hexagram
+        g.beginPath(); for (let j = 0; j <= 6; j++) { const an = j * Math.PI * 2 / 3; const px = Math.cos(an) * R * 0.72, py = Math.sin(an) * R * 0.72; j ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+        g.beginPath(); for (let j = 0; j <= 6; j++) { const an = j * Math.PI * 2 / 3 + Math.PI / 3; const px = Math.cos(an) * R * 0.72, py = Math.sin(an) * R * 0.72; j ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+        g.fillStyle = `rgba(160,255,170,${a})`; g.font = `bold ${Math.max(8, R * 0.2)}px serif`; g.textAlign = "center"; g.textBaseline = "middle";
+        for (let j = 0; j < 12; j++) { g.save(); g.rotate(j * Math.PI / 6); g.fillText(RUNES[(j + f.p) % RUNES.length], 0, -R * 0.86); g.restore(); }
+        g.rotate(-age / 200);
+        // shockwave
+        g.strokeStyle = `rgba(57,255,122,${(1 - u)})`; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, cell * 0.5 + u * cell * 3.5, 0, 7); g.stroke();
+        // sparks rising
+        for (let j = 0; j < 18; j++) {
+          const an = j * 2.39996 + f.p, rr = R * (0.2 + ((j * 37) % 10) / 12), up = u * cell * 2.5 * (0.5 + (j % 5) / 5);
+          g.fillStyle = `rgba(150,255,140,${a * (0.5 + (j % 3) / 4)})`;
+          g.beginPath(); g.arc(Math.cos(an) * rr, Math.sin(an) * rr - up, 1.5 + (j % 3), 0, 7); g.fill();
+        }
+      } else if (f.kind === "beam") {
+        const [x1, y1] = P(f.a), [x2, y2] = P(f.b), a = 1 - u;
+        g.shadowColor = "#39ff7a"; g.shadowBlur = 20; g.strokeStyle = `rgba(90,255,140,${a})`; g.lineWidth = cell * 0.25 * a + 1;
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - Math.hypot(x2 - x1, y2 - y1) * 0.25;
+        g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(mx, my, x2, y2); g.stroke();
+        for (let j = 0; j < 10; j++) {
+          const s = ((u * 1.6 + j / 10) % 1), px = (1 - s) * (1 - s) * x1 + 2 * (1 - s) * s * mx + s * s * x2, py = (1 - s) * (1 - s) * y1 + 2 * (1 - s) * s * my + s * s * y2;
+          g.fillStyle = `rgba(200,255,200,${a})`; g.beginPath(); g.arc(px, py, cell * 0.12, 0, 7); g.fill();
+        }
+        // ghost of the stone leaving
+        const [sx, sy] = P(f.a); g.strokeStyle = `rgba(57,255,122,${a})`; g.lineWidth = 2; g.beginPath(); g.arc(sx, sy, cell * 0.47 * (1 + u), 0, 7); g.stroke();
+      } else if (f.kind === "flip") {
+        const [x, y] = P(f.p);
+        for (let j = 0; j < 3; j++) { const rr = cell * (0.4 + ((u * 2 + j / 3) % 1) * 1.2); g.strokeStyle = `rgba(80,255,130,${1 - u})`; g.lineWidth = 2; g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); }
+        // the old colour spinning away
+        g.globalCompositeOperation = "source-over";
+        if (u < 0.5) { g.translate(x, y); g.scale(Math.cos(u * Math.PI * 2), 1); g.globalAlpha = 1 - u * 2; g.fillStyle = mb.c[f.p] === BLACK ? "#eee" : "#111"; g.beginPath(); g.arc(0, 0, cell * 0.47, 0, 7); g.fill(); }
+      } else if (f.kind === "runeIn") {
+        const [x, y] = P(f.p), s = 1 + (1 - Math.min(1, u * 2)) * 2.5;
+        g.fillStyle = `rgba(120,255,150,${1 - u * 0.5})`; g.shadowColor = "#39ff7a"; g.shadowBlur = 25;
+        g.font = `bold ${cell * 0.55 * s}px serif`; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(RUNES[f.p % RUNES.length], x, y);
+      } else if (f.kind === "burst") {
+        const [x, y] = P(f.p);
+        for (let j = 0; j < 10; j++) {
+          const an = j * Math.PI / 5, rr = u * cell * 1.2;
+          g.fillStyle = f.plain ? `rgba(255,240,200,${(1 - u) * 0.8})` : `rgba(90,255,140,${1 - u})`;
+          g.beginPath(); g.arc(x + Math.cos(an) * rr, y + Math.sin(an) * rr, cell * 0.08, 0, 7); g.fill();
+        }
+      }
+      g.restore();
+    }
+  }
+  function render() {
+    if (!mb) return;
+    const t = performance.now();
+    drawBoard(t);
+    // a green wash over the whole board while a spell is being cast
+    const strong = fx.filter(f => f.kind === "circle").map(f => 1 - (t - f.t0) / 1700);
+    if (strong.length) { g.fillStyle = `rgba(0,60,20,${0.35 * Math.max(...strong)})`; g.fillRect(0, 0, S, S); }
+    for (let i = 0; i < n * n; i++) if (mb.c[i]) {
+      const [x, y] = P(i);
+      const dead = scoreMarks && scoreMarks.dead.has(i);
+      stone(x, y, mb.c[i], dead ? 0.45 : 1);
+      if (mb.rune[i]) drawRune(x, y, t, i);
+    }
+    if (mb.last >= 0 && mb.c[mb.last]) { const [x, y] = P(mb.last); g.strokeStyle = mb.c[mb.last] === BLACK ? "#fff" : "#000"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, cell * 0.22, 0, 7); g.stroke(); }
+    if (scoreMarks) for (const [i, o] of scoreMarks.terr) if (o) { const [x, y] = P(i); g.fillStyle = o === BLACK ? "#111" : "#fafafa"; g.fillRect(x - cell * 0.14, y - cell * 0.14, cell * 0.28, cell * 0.28); }
+    // selection for the player's spell
+    if (sel && sel.from >= 0) { const [x, y] = P(sel.from); g.save(); g.strokeStyle = "#39ff7a"; g.shadowColor = "#39ff7a"; g.shadowBlur = 12; g.lineWidth = 3; g.beginPath(); g.arc(x, y, cell * 0.55, 0, 7); g.stroke(); g.restore(); }
+    if (!over && mb.toPlay === human && !busy && hover >= 0) {
+      const [x, y] = P(hover);
+      if (sel) { g.save(); g.strokeStyle = "rgba(57,255,122,.9)"; g.setLineDash([4, 3]); g.lineWidth = 2; g.beginPath(); g.arc(x, y, cell * 0.5, 0, 7); g.stroke(); g.restore(); }
+      else if (mb.c[hover] === EMPTY) stone(x, y, human, 0.45);
+    }
+    if (preview >= 0 && !sel) { const [x, y] = P(preview); stone(x, y, human, 0.7); }
+    drawFx(t);
+    renderSide();
+  }
+  function renderSide() {
+    if (!mb) return;
+    $("plAI").classList.toggle("turn", !over && mb.toPlay === ai);
+    $("plMe").classList.toggle("turn", !over && mb.toPlay === human);
+    $("capAI").textContent = mb.caps[ai]; $("capMe").textContent = mb.caps[human];
+    const cdTxt = col => [1, 2, 3].map(s => `${SP_NAME[s]} ${cd[col][s] ? `<span>${cd[col][s]}</span>` : "✓"}`).join(" · ");
+    $("cdAI").innerHTML = "เวท: " + cdTxt(ai);
+    $("cdMe").innerHTML = meMagic ? "เวท: " + cdTxt(human) : "";
+    const myTurn = !over && !busy && mb.toPlay === human;
+    document.querySelectorAll("#mySpells button").forEach(b => {
+      const s = +b.dataset.s;
+      b.disabled = !myTurn || spellUsed || !canCast(human, s);
+      b.classList.toggle("on", !!sel && sel.s === s);
+    });
+    $("pass").disabled = $("resign").disabled = !myTurn;
+    $("wrB").style.width = Math.round(winB * 100) + "%";
+    $("hint").textContent = over ? "" : busy ? "Doom Jr. กำลังคิด…" : mb.toPlay !== human ? "" :
+      sel ? (sel.s === 1 ? (sel.from < 0 ? "เลือกหมากของคุณที่จะย้าย" : "เลือกจุดว่างที่จะย้ายไป") : sel.s === 2 ? "เลือกหมากที่จะเปลี่ยนสี" : "เลือกหมากของคุณที่จะติดรูน") + " (แตะปุ่มเวทอีกครั้งเพื่อยกเลิก)" :
+      spellUsed ? "ใช้เวทแล้ว ตานี้วางหมากได้เลย" : "ตาคุณ" + (meMagic ? " · จะใช้เวทก่อนวางหมากก็ได้" : "");
+  }
+
+  // ---------- input ----------
+  const touch = matchMedia("(pointer: coarse)").matches;
+  function ptAt(e) {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left - pad) / cell, y = (e.clientY - r.top - pad) / cell;
+    const ix = Math.round(x), iy = Math.round(y);
+    if (ix < 0 || iy < 0 || ix >= n || iy >= n || Math.hypot(x - ix, y - iy) > 0.5) return -1;
+    return iy * n + ix;
+  }
+  cv.addEventListener("mousemove", e => { const p = ptAt(e); if (p !== hover) { hover = p; render(); } });
+  cv.addEventListener("mouseleave", () => { hover = -1; render(); });
+  cv.addEventListener("click", e => {
+    if (!mb || over || busy || mb.toPlay !== human) return;
+    const p = ptAt(e); if (p < 0) return;
+    if (sel) {
+      if (sel.s === 1) {
+        if (sel.from < 0) { if (mb.c[p] === human) { sel.from = p; render(); } return; }
+        if (mb.c[p] === human) { sel.from = p; render(); return; }
+        if (mb.c[p] !== EMPTY) return;
+        if (cast(1, human, sel.from, p)) { spellUsed = true; sel = null; say(pickLine("meS")); } else $("hint").textContent = "ย้ายไปจุดนั้นไม่ได้ (หมากจะไม่มีลมหายใจ)";
+      } else if (sel.s === 2) {
+        if (!mb.c[p]) return;
+        if (mb.rune[p]) { $("hint").textContent = "หมากที่ติดรูนเปลี่ยนสีไม่ได้"; return; }
+        if (cast(2, human, p)) { spellUsed = true; sel = null; say(pickLine("meS")); } else $("hint").textContent = "เปลี่ยนสีเม็ดนั้นไม่ได้ (จะไม่มีลมหายใจ)";
+      } else {
+        if (mb.c[p] !== human || mb.rune[p]) return;
+        if (cast(3, human, p)) { spellUsed = true; sel = null; say(pickLine("meS")); }
+      }
+      render(); return;
+    }
+    if (!mb.legal(p, human)) return;
+    if (touch && preview !== p) { preview = p; render(); return; } // touch screens: first tap previews, second tap plays
+    doMove(p, human);
+  });
+  document.querySelectorAll("#mySpells button").forEach(b => b.addEventListener("click", () => {
+    const s = +b.dataset.s;
+    sel = sel && sel.s === s ? null : { s, from: -1 }; preview = -1; render();
+  }));
+  $("pass").onclick = () => { if (!over && !busy && mb.toPlay === human) { sel = null; doMove(PASS, human); } };
+  $("resign").onclick = () => { if (!over && mb) finish(ai, "คุณยอมแพ้"); };
+  $("menu").onclick = () => { gen++; over = { winner: 0 }; document.body.classList.remove("playing"); };
+  $("again").onclick = () => newGame();
+  $("close").onclick = () => { $("result").style.display = "none"; };
+  for (const [seg, key] of [["szSeg", "size"], ["colSeg", "color"]]) {
+    $(seg).querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      $(seg).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); settings[key] = +b.dataset.v;
+    }));
+  }
+  $("start").onclick = () => { if (ready) newGame(); };
+  addEventListener("resize", () => { if (mb) resize(); });
+  let actx = null;
+  function clack() {
+    try {
+      actx = actx || zap || new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime, o = actx.createOscillator(), og = actx.createGain();
+      o.frequency.setValueAtTime(1100, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.05);
+      og.gain.setValueAtTime(0.3, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      o.connect(og).connect(actx.destination); o.start(t); o.stop(t + 0.08);
+    } catch (e) {}
+  }
+  setInterval(tick, 200);
+  // test hook for the draft: window.__magic gives access to the state
+  window.__magic = { get mb() { return mb; }, cast: (s, col, a, b) => { const r = cast(s, col, a, b); render(); return r; }, get ai() { return ai; }, get human() { return human; }, doomSpell: () => doomSpell(), toSeq, MB };
+  initEngine();
+})();
+
+</script>
+</body></html>
