@@ -1651,7 +1651,7 @@ circle.ln-new { transform-box: fill-box; transform-origin: center; animation: ln
       <div class="co-log" id="coLog" aria-live="polite"></div>
       <div class="co-picks" id="coPicks"></div>
       <div class="co-chips" id="coChips"></div>
-      <form class="co-form" id="coForm"><input id="coIn" type="text" placeholder="พิมพ์ถามครูมิชิโอะ เช่น ควรเดินตรงไหน" autocomplete="off" enterkeyhint="send" maxlength="200"><button type="submit">ส่ง</button></form>
+      <form class="co-form" id="coForm"><input id="coIn" type="text" placeholder="ถามครูมิชิโอะได้ทุกเรื่อง" autocomplete="off" enterkeyhint="send" maxlength="200"><button type="submit">ส่ง</button></form>
     </div>
     <div class="status" id="status" aria-live="polite"></div>
     <div class="wr" id="wrBox">
@@ -6615,7 +6615,9 @@ const Kifu = (() => {
 // for the player's move with the idea behind each, comments on the player's moves and her own, and answers typed
 // questions in Thai. The choices are read with KataGo b10 (how good each move really is) together with the HumanSL
 // network at a club-kyu profile (how natural the move is for a human), so the suggestions are good moves a beginner can
-// understand and remember, not the engine's most surprising one. Everything runs in the browser: no server, no LLM.
+// understand and remember, not the engine's most surprising one. All board reading runs in the browser. Typed questions about
+// the position get KataGo's answer directly; anything else goes to a language model on the Worker (/api/ask) together with
+// what KataGo reads, and falls back to the keyword answers below when that is unavailable or today's free quota is used up.
 const Coach = (function () {
   // set by the game: E, ai() (KataGo b10 or null), humanAI() (the HumanSL brain set to 9 dan, or null), state()
   // ({ n, moves, human, live, myTurn }), play(p), preview(p), marks(list), evalMs(), komi()
@@ -7058,26 +7060,118 @@ const Coach = (function () {
     if (i < 0) { say("ครูยังไม่ได้เดินเลยนะ"); return; }
     await whyTeacher(s.moves.slice(0, i), s.moves[i]);
   }
-  async function ask(text) {
+  // plain questions about this position: KataGo's own answer is exact, instant and costs nothing
+  const DIRECT = /(เดิน|ลง|วาง|เล่น)(ที่|ตรง|จุด)?ไหน|เดินอะไร|^แนะนำ|^ช่วย(ด้วย|หน่อย)|ทำไม(ครู|เขา)(ถึง)?(เดิน|ลง|วาง)|(ตา|หมาก)(ที่)?(ฉัน|ผม|หนู|เรา).*(ดี|พลาด)|ใคร(กำลัง)?(นำ|ได้เปรียบ)|กลุ่มไหน.*(อันตราย|อ่อน|ตาย)|^ภาพรวม/;
+  const HELLO = /^(สวัสดี|หวัดดี|ดีครับ|ดีค่ะ|hello|hi|ขอบคุณ|ขอบใจ|thanks?|thank you)(ครับ|ค่ะ|คะ|ครู|จ้า|มาก|นะ|มิชิโอะ|[\s!.])*$/i;
+  function isDirect(t, p) {
+    if (HELLO.test(t)) return true;
+    if (t.length > 32) return false;
+    if (p !== null || DIRECT.test(t)) return true;
+    const g = GLOSSARY.map(([re]) => re.exec(t)).find(Boolean); // only the word itself, or "... คืออะไร"
+    return !!g && (t.length <= g[0].length + 3 || (t.length <= g[0].length + 18 && /คือ|หมายถึง|แปลว่า/.test(t)));
+  }
+  // chip: the question came from a button, which always has a built-in answer
+  async function ask(text, chip) {
     const t = text.trim(); if (!t) return;
+    const talk = recentTalk();
     bubble(esc(t), "me");
-    const s = st(), p = parsePoint(s.n, t);
-    if (/^(สวัสดี|หวัดดี|ดีครับ|ดีค่ะ|hello|hi)/i.test(t)) { say("สวัสดีครับ ครูมิชิโอะเอง ถามได้ทุกเรื่องเลยนะ เช่น “ควรเดินตรงไหน” “ทำไมครูเดินตานั้น” “ใครนำอยู่” หรือพิมพ์จุดเช่น “D4 ดีไหม”"); return; }
-    if (/ขอบคุณ|ขอบใจ|thank/i.test(t)) { say("ยินดีครับ เล่นต่อเลย ตาไหนคิดไม่ออกกดแนะนำได้ ถ้าเดินพลาดหนักครูจะบอกเอง 😊"); return; }
+    const p = parsePoint(st().n, t);
+    if (chip || isDirect(t, p)) { if (await builtIn(t, p)) return; }
+    else if (await askAI(t, talk)) return;
+    else if (await builtIn(t, p)) return;
+    say("ครูยังไม่เข้าใจคำถามนี้ 😅 ลองถามแบบนี้ดูนะ: “ควรเดินตรงไหน” · “ภาพรวมตอนนี้” · “ทำไมครูเดินตานั้น” · “ตาที่ฉันเดินดีไหม” · “ใครนำอยู่” · พิมพ์จุดเช่น “Q16 ดีไหม” · หรือถามคำศัพท์ เช่น “ห้องคืออะไร” “อะตาริ” “โคะ” “เซนเต”");
+  }
+  // the built-in answers, by keyword; false when nothing matches
+  async function builtIn(t, p) {
+    const s = st();
+    if (/^(สวัสดี|หวัดดี|ดีครับ|ดีค่ะ|hello|hi)/i.test(t)) { say("สวัสดีครับ ครูมิชิโอะเอง ถามได้ทุกเรื่องเลยนะ เช่น “ควรเดินตรงไหน” “ทำไมครูเดินตานั้น” “ใครนำอยู่” หรือพิมพ์จุดเช่น “D4 ดีไหม”"); return true; }
+    if (/ขอบคุณ|ขอบใจ|thank/i.test(t)) { say("ยินดีครับ เล่นต่อเลย ตาไหนคิดไม่ออกกดแนะนำได้ ถ้าเดินพลาดหนักครูจะบอกเอง 😊"); return true; }
     if (p !== null && /ครู|เขา|ทำไม/.test(t)) {
       const b = boardOf(s.n, s.moves);
-      if (b.color[p] && b.color[p] !== s.human) { const i = s.moves.lastIndexOf(p); if (i >= 0) { await whyTeacher(s.moves.slice(0, i), p); return; } }
+      if (b.color[p] && b.color[p] !== s.human) { const i = s.moves.lastIndexOf(p); if (i >= 0) { await whyTeacher(s.moves.slice(0, i), p); return true; } }
     }
-    if (p !== null) { await aboutPoint(p); return; }
-    if (/ทำไม.*ครู|ครู.*(เดิน|ลง|วาง)|ตา(ของ)?ครู|ครูกำลัง|เขาเดิน|บอท|AI เดิน/i.test(t)) { await aboutTeacherLast(); return; }
-    if (/(ตา|หมาก)(ที่)?(ฉัน|ผม|หนู|เรา|ของฉัน|ของผม)|(ฉัน|ผม|หนู|เรา)(เดิน|ลง|วาง)|ตา(ที่)?(แล้ว|เมื่อกี้|ก่อน)|เมื่อกี้.*(ดี|พลาด)|พลาดไหม|ดีไหม/.test(t)) { await aboutMyLast(); return; }
-    if (/ภาพรวม|แผน|ควรทำอะไร|ต้องทำอะไร|แนวคิด|มุมมอง|ช่วงนี้|เป้าหมาย|กลยุทธ์/.test(t)) { await bigPicture(); return; }
-    if (/ควร|เดินไหน|เดินตรงไหน|ลงตรงไหน|วางตรงไหน|แนะนำ|ช่วยด้วย|ช่วยหน่อย|ไม่รู้|ทางเลือก|ตัวเลือก|ช้อย|ต่อไป|hint|เดินอะไร/i.test(t)) { await suggest(true); return; }
-    if (/ใคร.*(นำ|ชนะ|เปรียบ)|สถานการณ์|นำกี่|ตามกี่|แต้มตอนนี้|คะแนนตอนนี้|สกอร์/.test(t)) { await status(); return; }
-    if (/อันตราย|กลุ่ม|ตายไหม|รอดไหม|จะตาย|อ่อน/.test(t)) { await dangers(); return; }
-    if (/ทำอะไร|หลักการ|19/.test(t)) { await bigPicture(); return; }
-    for (const [re, ans] of GLOSSARY) if (re.test(t)) { say(ans); return; }
-    say("ครูยังไม่เข้าใจคำถามนี้ 😅 ลองถามแบบนี้ดูนะ: “ควรเดินตรงไหน” · “ภาพรวมตอนนี้” · “ทำไมครูเดินตานั้น” · “ตาที่ฉันเดินดีไหม” · “ใครนำอยู่” · พิมพ์จุดเช่น “Q16 ดีไหม” · หรือถามคำศัพท์ เช่น “ห้องคืออะไร” “อะตาริ” “โคะ” “เซนเต”");
+    if (p !== null) { await aboutPoint(p); return true; }
+    if (/ทำไม.*ครู|ครู.*(เดิน|ลง|วาง)|ตา(ของ)?ครู|ครูกำลัง|เขาเดิน|บอท|AI เดิน/i.test(t)) { await aboutTeacherLast(); return true; }
+    if (/(ตา|หมาก)(ที่)?(ฉัน|ผม|หนู|เรา|ของฉัน|ของผม)|(ฉัน|ผม|หนู|เรา)(เดิน|ลง|วาง)|ตา(ที่)?(แล้ว|เมื่อกี้|ก่อน)|เมื่อกี้.*(ดี|พลาด)|พลาดไหม|ดีไหม/.test(t)) { await aboutMyLast(); return true; }
+    if (/ภาพรวม|แผน|ควรทำอะไร|ต้องทำอะไร|แนวคิด|มุมมอง|ช่วงนี้|เป้าหมาย|กลยุทธ์/.test(t)) { await bigPicture(); return true; }
+    if (/ควร|เดินไหน|เดินตรงไหน|ลงตรงไหน|วางตรงไหน|แนะนำ|ช่วยด้วย|ช่วยหน่อย|ไม่รู้|ทางเลือก|ตัวเลือก|ช้อย|ต่อไป|hint|เดินอะไร/i.test(t)) { await suggest(true); return true; }
+    if (/ใคร.*(นำ|ชนะ|เปรียบ)|สถานการณ์|นำกี่|ตามกี่|แต้มตอนนี้|คะแนนตอนนี้|สกอร์/.test(t)) { await status(); return true; }
+    if (/อันตราย|กลุ่ม|ตายไหม|รอดไหม|จะตาย|อ่อน/.test(t)) { await dangers(); return true; }
+    if (/ทำอะไร|หลักการ|19/.test(t)) { await bigPicture(); return true; }
+    for (const [re, ans] of GLOSSARY) if (re.test(t)) { say(ans); return true; }
+    return false;
+  }
+
+  // ---------- anything else: the language model ----------
+  const ASK_URL = /github\.io$/.test(location.hostname) ? "https://battle-baduk.battlebaduk.workers.dev/api/ask" : /workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? "/api/ask" : null;
+  const LIMIT_TALK = {
+    busy: "ถามเร็วไปนิดนึงครับ ครูขอพักหายใจสักครู่ แล้วค่อยถามใหม่นะ",
+    you: "วันนี้คุณถามครูครบจำนวนแล้วครับ พรุ่งนี้ 7 โมงเช้าถามใหม่ได้ ระหว่างนี้ครูยังตอบเรื่องบนกระดานและคำศัพท์ได้อยู่นะ",
+    site: "วันนี้มีคนถามครูเต็มจำนวนแล้วครับ พรุ่งนี้ 7 โมงเช้าถามใหม่ได้ ระหว่างนี้ครูยังตอบเรื่องบนกระดานและคำศัพท์ได้อยู่นะ"
+  };
+  let game = 0, asking = false, fullDay = ""; // fullDay: the UTC day whose quota ran out
+  const today = () => new Date().toISOString().slice(0, 10);
+  const plain = h => h.replace(/<br>|<\/li>/g, "\n").replace(/<[^>]+>/g, "").trim();
+  function recentTalk() {
+    return [...$("coLog").querySelectorAll(".co-msg:not(.wait)")].slice(-6).map(el => ({ me: el.classList.contains("me"), t: plain(el.querySelector(".co-b").innerHTML.replace(/<div class="co-dim">[^<]*<\/div>/g, "")).replace(/&lt;|&gt;|&quot;|&amp;/g, " ").slice(0, 300) }));
+  }
+  // true when the question was dealt with here (answered, or asked to wait)
+  async function askAI(t, talk) {
+    if (!ASK_URL) return false;
+    if (fullDay === today()) return false;
+    if (asking) { say("ขอครูตอบคำถามก่อนหน้าให้เสร็จก่อนนะครับ"); return true; }
+    asking = true;
+    const g = game, wait = say("ครูกำลังคิดคำตอบ… 🤔"); wait.classList.add("wait");
+    let r = null;
+    try {
+      const facts = await boardFacts(t).catch(e => { console.warn("coach facts", e); return ""; });
+      if (g !== game) return true;
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+      try {
+        const res = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, signal: ctl.signal, body: JSON.stringify({ q: t, who: "michio", facts, talk }) });
+        r = await res.json();
+      } finally { clearTimeout(timer); }
+    } catch (e) { console.warn("coach ask", e); }
+    finally { asking = false; wait.remove(); }
+    if (g !== game) return true; // another game started meanwhile
+    if (r && r.a) {
+      say(esc(r.a).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*\*/g, "").replace(/\n+/g, "<br>") + `<div class="co-dim">🤖 AI ตอบ อาจผิดได้</div>`);
+      return true;
+    }
+    if (r && r.error === "busy") { say(LIMIT_TALK.busy); return true; }
+    if (r && (r.error === "you" || r.error === "site")) { fullDay = today(); say(LIMIT_TALK[r.error]); }
+    return false;
+  }
+  // what is true about the position, in words, for the model to answer from: it cannot read a Go board itself
+  async function boardFacts(t) {
+    const AI = api.ai(), s = st(), n = s.n, moves = s.moves, my = tok, b = boardOf(n, moves), L = [];
+    const who = c => c === s.human ? "ผู้เล่น" : "ครู";
+    L.push(`กระดาน ${n}x${n} ผู้เล่นถือ${CN[s.human]} ครูถือ${CN[3 - s.human]} เดินไปแล้ว ${moves.length} ตา ${s.live ? `ตอนนี้เป็นตาของ${who(b.toPlay)}` : "เกมจบแล้ว"}`);
+    if (moves.length) L.push("ตาล่าสุด: " + moves.slice(-6).map((m, i, a) => { const k = moves.length - a.length + i; return `${who(k % 2 === 0 ? BLACK : WHITE)} ${name(n, m)}`; }).join(", "));
+    const asked = [...new Set((t.match(/(?<![A-Za-z])[A-HJ-Ta-hj-t]\s?-?\s?(?:1[0-9]|[1-9])(?![0-9])/g) || []).map(x => parsePoint(n, x)).filter(p => p !== null))].slice(0, 2);
+    if (AI) await queue(async () => {
+      if (my !== tok) return;
+      const ev = await AI.evaluate(n, moves, api.komi());
+      const lead = (b.toPlay === s.human ? 1 : -1) * ev.lead;
+      L.push(Math.abs(lead) < 1 ? "คะแนนสูสี" : `${lead > 0 ? "ผู้เล่น" : "ครู"}นำราว ${pts(lead)} แต้ม (รวมโคมิแล้ว)`);
+      L.push("ช่วงของเกม: " + { open: "เปิดเกม", mid: "กลางเกม", end: "ปลายเกม" }[phaseOf(b, n, moves.length, ev)]);
+      const o = plain(overview(b, n, ev, s.human).replace(/ของคุณ/g, "ของผู้เล่น")); if (o) L.push(o);
+      if (!s.myTurn || my !== tok) return;
+      const list = picks && picks.key === keyOf(moves) ? picks.list.filter(x => !x.trap).map(x => x.move)
+        : [(await AI.think(n, moves, api.komi(), { visits: 300, timeMs: 1200, batch: 8, shouldStop: () => my !== tok })).move];
+      if (my !== tok) return;
+      if (list[0] === PASS) { L.push("ไม่มีจุดไหนได้แต้มเพิ่มแล้ว ผ่านได้"); return; }
+      const pt = asked.filter(p => !list.includes(p) && b.isLegal(p, b.toPlay)), all = list.concat(pt);
+      const why = await Analysis.explainFor(AI, n, moves, all);
+      const evs = pt.length ? await AI.evalMany(n, [list[0], ...pt].map(p => moves.concat([p])), api.komi()) : [];
+      all.forEach((p, i) => {
+        const k = i - list.length, loss = k >= 0 ? evs[k + 1].lead - evs[0].lead : 0;
+        L.push(`${k < 0 ? "ตาที่แนะนำ" : "ตาที่ผู้เล่นถามถึง"} ${name(n, p)} (${regionAt(b, p)})${k >= 0 ? (loss > 0.8 ? ` เสียราว ${pts(loss)} แต้มเทียบกับ ${name(n, list[0])}` : " ดีพอๆ กับตาที่แนะนำ") : ""}: ${why[i].why.filter(x => !x.fb).slice(0, 3).map(x => (x.neg ? "ข้อเสีย " : "") + x.t).join("; ") || "ไม่มีเหตุผลเด่นเป็นพิเศษ"}`);
+      });
+    });
+    const words = GLOSSARY.filter(([re]) => re.test(t)).slice(0, 3).map(([, a]) => plain(a));
+    if (words.length) L.push("คำอธิบายศัพท์ที่ถูกต้อง:\n" + words.join("\n"));
+    return L.join("\n");
   }
 
   // ---------- the game tells the coach what happened ----------
@@ -7093,7 +7187,7 @@ const Coach = (function () {
   api.hint = () => { if (!on) return; bubble("แนะนำหน่อยครับ", "me"); suggest(true); };
   api.start = function (o) {
     E = api.E; Board = E.Board; PASS = E.PASS; BLACK = E.BLACK; WHITE = E.WHITE;
-    on = !!o; tok++; picks = null; phaseTold = {}; warned.clear();
+    on = !!o; tok++; game++; picks = null; phaseTold = {}; warned.clear();
     document.body.classList.toggle("coaching", on);
     $("coach").hidden = !on; $("coach").classList.remove("open");
     if (!on) { api.marks([]); return; }
@@ -7103,7 +7197,7 @@ const Coach = (function () {
     else say(`สวัสดีครับ ครูมิชิโอะเอง วันนี้เรามาเล่นกระดานจริง 19×19 กัน คุณเป็น<b>${CN[s.human]}</b> ตาไหนคิดไม่ออก กดปุ่ม<b>แนะนำ</b> ครูจะเลือกตาให้ 3 ทาง <b>A B C</b> พร้อมเหตุผล จะเลือกตามครูหรือเดินเองก็ได้ ระหว่างเกมครูจะพูดเฉพาะตอนสำคัญ เช่น ตอนต้องระวัง หรือตอนที่เดินพลาดหนัก แล้วพิมพ์ถามครูได้ตลอดเลยนะ`);
     setChips(); renderBusy();
   };
-  api.stop = () => { on = false; tok++; document.body.classList.remove("coaching"); $("coach").hidden = true; };
+  api.stop = () => { on = false; tok++; game++; document.body.classList.remove("coaching"); $("coach").hidden = true; };
   api.active = () => on;
 
   // ---------- wiring ----------
@@ -7114,7 +7208,7 @@ const Coach = (function () {
     $("coLog").addEventListener("click", e => { if (!e.target.closest("button") && !$("coach").classList.contains("open") && matchMedia("(max-aspect-ratio: 9/8)").matches) $("coOpen").onclick(); });
     $("coach").addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.q) { ask(b.dataset.q); return; }
+      if (b.dataset.q) { ask(b.dataset.q, true); return; }
       if (b.dataset.see !== undefined) {
         const p = +b.dataset.see; api.preview(p);
         const x = picks && picks.list.find(y => y.move === p);
@@ -9246,7 +9340,7 @@ const Tourney = (() => {
   }
   ping(); setInterval(ping, 12e4);
   // a tab left open across an update keeps the old game: look for a newer build now and then (static version.json, no Worker request)
-  const BUILD = "080eb8aeb5";
+  const BUILD = "3ea0b3c618";
   let verAt = 0, newBuild = false;
   function checkVersion() {
     if (newBuild || BUILD.startsWith("__") || MATCH || Date.now() - verAt < 6e4) return;

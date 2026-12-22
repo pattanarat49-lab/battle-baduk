@@ -4,10 +4,12 @@
 // GET  /watch?g=…  live board of one game,  GET /api/game?g=…  its latest position
 // POST /api/acct/<op>  accounts, leaderboard, chat, online rooms, weekly tournament (worker/hub.js), in their own Durable Object
 // GET  /api/ws         the same over a WebSocket, with live updates of subscribed keys
+// POST /api/ask  a character answers a typed question with a language model (worker/ask.js)
 // GET  /api/cancel  always {n: 0}, without touching the Durable Object: game pages opened before the cancel button was removed still poll it
 import { DurableObject } from "cloudflare:workers";
 import { WATCH } from "./watch.js";
 import { makeHub } from "./hub.js";
+import { ask, LIMITS } from "./ask.js";
 
 const CHARS = {
   michio: "ครูมิชิโอะ", mek: "เมฆ", chai: "ไรเดอร์ชัย", win: "ลุงวิน", ek: "ครูเอก", yuto: "ยูโตะ", joker: "โจ๊กเกอร์",
@@ -57,7 +59,25 @@ export class Stats extends DurableObject {
     // AI test matches (two characters, run by .github/workflows/ai-match.yml): kept out of the players' totals
     this.sql.exec("CREATE TABLE IF NOT EXISTS matches (game TEXT PRIMARY KEY, b TEXT, w TEXT, winner TEXT, how TEXT, margin REAL, moves INTEGER, ended INTEGER)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS matches_ended ON matches (ended)");
+    // typed questions answered by the language model, per UTC day (Workers AI's free allocation resets then); who '' is the whole site
+    this.sql.exec("CREATE TABLE IF NOT EXISTS asks (day TEXT, who TEXT, n INTEGER, PRIMARY KEY (day, who)) WITHOUT ROWID");
+    this.askTimes = new Map(); // who -> times of the last minute's questions, in memory only
     if ((this.sql.exec("SELECT v FROM meta WHERE k = 'tally'").toArray()[0]?.v || 0) < 1) ctx.storage.transactionSync(() => this.rebuildTally());
+  }
+  // counts one question to the language model, or says which limit it hit: "busy" (this minute), "you" or "site" (today)
+  takeAsk(who) {
+    const now = Date.now(), day = new Date(now).toISOString().slice(0, 10);
+    const recent = (this.askTimes.get(who) || []).filter(t => now - t < 60e3);
+    if (recent.length >= LIMITS.minute) return "busy";
+    const n = w => this.sql.exec("SELECT n FROM asks WHERE day = ? AND who = ?", day, w).toArray()[0]?.n || 0;
+    const site = n("");
+    if (site >= LIMITS.day) return "site";
+    if (n(who) >= LIMITS.each) return "you";
+    if (!site) this.sql.exec("DELETE FROM asks WHERE day < ?", day);
+    if (this.askTimes.size > 2000) this.askTimes.clear();
+    recent.push(now); this.askTimes.set(who, recent);
+    for (const w of ["", who]) this.sql.exec("INSERT INTO asks (day, who, n) VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1", day, w);
+    return null;
   }
   // one-off upgrade of older data: fills in exam fields added later, then counts every stored game into the running totals
   rebuildTally() {
@@ -374,7 +394,7 @@ ${matchSection(s, ago)}
 // Player accounts, chat, leaderboard, online rooms and live games (worker/hub.js), kept apart from Stats so they never
 // touch its tables. Rows are written on sign-up, login, saves, chat messages and online moves; reads are by primary key.
 // Live positions of games against the AI ("lv…" keys) stay in memory only: they change every move and are not worth a row.
-const CODE = "2026-11-15u"; // bumped with server changes; /api/online reports it for the Worker and for the Accounts object
+const CODE = "2026-12-22a"; // bumped with server changes; /api/online reports it for the Worker and for the Accounts object
 export class Accounts extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -488,6 +508,20 @@ async function handle(req, env) {
     if (!e) return new Response("bad event", { status: 400, headers: CORS });
     await stub().record(e);
     return new Response(null, { status: 204, headers: CORS });
+  }
+  if (url.pathname === "/api/ask") {
+    if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+    if (req.method !== "POST") return new Response("method", { status: 405, headers: CORS });
+    const text = await req.text();
+    let body = null;
+    if (text.length <= 20000) try { body = JSON.parse(text); } catch (e) {}
+    // the address is only kept as a hash that changes every day
+    const take = async () => {
+      const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(new Date().toISOString().slice(0, 10) + "|" + (req.headers.get("cf-connecting-ip") || "")));
+      return stub().takeAsk([...new Uint8Array(h).slice(0, 8)].map(x => x.toString(16).padStart(2, "0")).join(""));
+    };
+    const r = await ask(body, env.AI, take);
+    return Response.json(r.body, { status: r.status, headers: { ...CORS, "cache-control": "no-store" } });
   }
   if (url.pathname === "/api/online") {
     let r; try { r = await env.ACCOUNTS.get(env.ACCOUNTS.idFromName("accounts")).info(); } catch (e) { r = { error: String(e && e.message || e) }; }
